@@ -10,22 +10,14 @@ export const Urni = ({ s = 64, rede }) => <svg class={cx('urni', rede && 'rede')
   <g class="augen" fill="#17163f"><ellipse cx="24" cy="42" rx="3.600" ry="4.600" /><ellipse cx="40" cy="42" rx="3.600" ry="4.600" /></g><circle cx="25.300" cy="40.300" r="1.200" fill="#fff" /><circle cx="41.300" cy="40.300" r="1.200" fill="#fff" />
   <path class="mund" d="M27.500 49.500c2.600 2.900 6.400 2.900 9 0" stroke="#17163f" stroke-width="2.600" stroke-linecap="round" fill="none" /><circle cx="17" cy="48" r="2.800" fill="#ff8fb1" opacity=".75" /><circle cx="47" cy="48" r="2.800" fill="#ff8fb1" opacity=".75" /></svg>;
 
-// Für jeden Bildschirm: [Ziel auf dem Bildschirm, was Urni sagt]
+// Kurze Hinweise beim ersten Mal: [Ziel auf dem Bildschirm, was Urni sagt]
 export const TOUR = {
-  lobby: [['.pgitter,.eigene', 'Such dir eine Partei aus. Oder bau dir deine ganz eigene.']],
-  einladen: [['.einladung', 'Schick deinen Freunden diesen Code. Im selben WLAN reicht der QR-Code, auch fürs iPhone.'], ['.showruf', 'Und hier erkläre ich allen zusammen das Spiel.']],
-  programm: [['.staerken2', 'Was könnt ihr am besten? Das begleitet dich durchs ganze Spiel.']],
-  karte: [['.feld', 'Tipp auf ein Land und schick ein Team hin. Schau vorher aufs Wetter!'], ['.ebene', 'Hier schaltest du um: Wer führt, Wetter, eure Stärke.'], ['.stimm', 'So viele würden dich gerade wählen. Tipp drauf für alles Weitere.'], ['.tabs', 'Unten baust du Kampagnen, spielst Streiche und ärgerst deine Rivalen.'], ['.cta', 'Alles geplant? Dann wird aufgedeckt. Und wenn du nicht weiterweißt, tipp mich an!']],
-  bericht: [['.hz', 'Das hat dein Monat gebracht.'], ['.strom', 'Und hier siehst du, wem du Stimmen geklaut hast. Oder wer dir.']],
-  kampagne: [['.pk', 'Bau dein Plakat! Alles, was du antippst, siehst du sofort.'], ['.schritte', 'Der Geschmack der Leute ist geheim. Was ankam, merke ich mir für dich.']],
-  streiche: [['.stapelk', 'Rot ist fies, Gold sind Fallen, Blau hilft dir. Tipp eine Karte an.']],
-  rivalen: [['.gehege', 'Deine Rivalen. Tipp einen an: ärgern, verhandeln oder ausspionieren?']],
-  zentrale: [['.abt', 'Hier baust du aus, das bleibt für immer. „Basis“ gibt dir ein Team mehr.']],
-  wahl: [['.wahlreihe', 'Wahlabend! Land für Land wird ausgezählt. Daumen drücken!']],
-  verhandeln: [['.mehrheit', 'Du darfst die Regierung bilden. Dafür brauchst du 316 Sitze.'], ['.liste', 'Wähl Partner, die nah an deinem Programm sind.'], ['.stapel', 'Gib ihnen Ministerien und Zugeständnisse, dann sagen sie eher Ja.']],
-  angebot: [['.angebot', 'Mitregieren? Das bringt Einfluss und starke Ministerien. Läuft es schlecht im Land, trifft es aber auch dich.']],
-  kanzler: [['.postk', 'Du regierst! In der Post wartet jeden Monat ein Gesetz von dir.']],
-  opposition: [['.dock', 'Du bist Opposition. Hier gibt es Demos und das Misstrauensvotum. Mach Krawall!']],
+  lobby: [['.pgitter,.eigene', 'Such dir eine Partei aus oder bau dir deine eigene. Unten kannst du den Parteien auch eigene Bilder geben.']],
+  einladen: [['.einladung', 'Schick deinen Freunden diesen Code. Im selben WLAN reicht der QR-Code, auch fürs iPhone.'], ['.showruf', 'Der Rundgang läuft auf allen Handys gleichzeitig. So lernt ihr das Spiel zusammen.']],
+  verhandeln: [['.mehrheit', 'Ihr dürft eine Regierung bilden. Dafür braucht ihr 316 Sitze.'], ['.liste', 'Fragt Parteien, die eurem Programm nahe sind.'], ['.stapel', 'Ministerien und Zugeständnisse machen ein Ja wahrscheinlicher. Ihr habt drei Versuche.']],
+  angebot: [['.angebot', 'Mitregieren bringt Einfluss und Ministerien. Läuft es schlecht im Land, trifft es aber auch euch.']],
+  kanzler: [['.staatk', 'Hier seht ihr eure Regierung. Steigt der Druck auf 100, zerbricht sie.'], ['.planenk', 'Unter „Politik“ findet ihr jetzt Gesetze, Sofortprogramme und Bürgerdialoge.']],
+  opposition: [['.staatk', 'Das ist die Regierung. Je mehr Druck, desto eher gibt es Neuwahlen.'], ['.planenk', 'Unter „Politik“ findet ihr Anfragen, Debatten und das Misstrauensvotum.']],
 };
 
 // Text erscheint Buchstabe für Buchstabe, dazu piepst Urni
@@ -45,5 +37,4 @@ export function Tour({ schritte, fertig, aus }) {
   const unten = r.y + r.h / 2 < r.H * .5 && r.y + r.h < r.H - 170, weiter = () => (sfx.tipp(), i + 1 < da.length) ? setI(i + 1) : fertig(), klemm = unten ? { top: r.y + r.h + 14 + 'px' } : r.y > 190 ? { bottom: r.H - r.y + 14 + 'px' } : { bottom: '110px' };
   return <div class="tour" onClick={weiter}><i class="loch" style={{ left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }} /><div class="spruch" style={klemm} role="dialog" aria-live="polite" tabIndex="-1" ref={box} onClick={e => e.stopPropagation()}><Urni s={62} rede key={i} /><div><Sprich text={st[1]} /><footer><button type="button" class="textknopf" onClick={aus}>Überspringen</button><button type="button" class="knopf klein" onClick={weiter}>{i + 1 < da.length ? 'Weiter' : 'Alles klar'}</button></footer></div></div></div>;
 }
-export const Hallo = ({ ja, nein }) => <div class="tour hallo"><div class="spruch mitte" role="dialog" aria-label="Urni"><Urni s={104} rede /><h2>Hi, ich bin Urni!</h2><Sprich text="Soll ich dir zeigen, wie das hier läuft? Dauert drei Minuten." /><button type="button" class="knopf" onClick={ja}>Ja, zeig’s mir</button><button type="button" class="textknopf" onClick={nein}>Kann ich schon</button></div></div>;
-export const Rat = ({ text, zu, nochmal }) => <div class="tour rat" onClick={zu}><div class="spruch" style={{ top: 'calc(64px + env(safe-area-inset-top))' }} onClick={e => e.stopPropagation()} role="dialog" aria-label="Tipp von Urni"><Urni s={62} rede /><div><Sprich text={text} /><footer><button type="button" class="textknopf" onClick={nochmal}>Nochmal erklären</button><button type="button" class="knopf klein" onClick={zu}>Danke</button></footer></div></div></div>;
+export const Hallo = ({ ja, nein }) => <div class="tour hallo"><div class="spruch mitte" role="dialog" aria-label="Urni"><Urni s={104} rede /><h2>Hi, ich bin Urni!</h2><Sprich text="Soll ich dir zeigen, wo alles ist und wie das Spiel läuft?" /><button type="button" class="knopf" onClick={ja}>Ja, zeig’s mir</button><button type="button" class="textknopf" onClick={nein}>Später</button></div></div>;

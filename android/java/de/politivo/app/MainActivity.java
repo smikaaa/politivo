@@ -2,9 +2,14 @@ package de.politivo.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -15,6 +20,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -37,6 +43,7 @@ public class MainActivity extends Activity {
     private Aktualisierung update;
     private File seite;
     private ValueCallback<Uri[]> auswahl;
+    private volatile String bild = "";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -90,6 +97,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int code, int ergebnis, Intent daten) {
+        if (code == 8) { bildGewaehlt(ergebnis == RESULT_OK && daten != null ? daten.getData() : null); return; }
         if (code != 7 || auswahl == null) return;
         // Datei selbst lesen und dem Spiel geben, damit die Seite keinen Zugriff auf fremde Dateien braucht
         auswahl.onReceiveValue(null);
@@ -103,6 +111,42 @@ public class MainActivity extends Activity {
                 melde(n, true);
             }
         }).start();
+    }
+
+    /** Eigenes Bild für eine Partei: verkleinern und als Daten-URL an das Spiel geben. Es bleibt auf dem Gerät. */
+    private void bildGewaehlt(final Uri u) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String s = "";
+                try { if (u != null) s = datenUrl(alles(getContentResolver().openInputStream(u)), getContentResolver().getType(u)); } catch (Throwable ignored) { }
+                bild = s;
+                runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript("window.politivoBild&&politivoBild(PolitivoNative.bildHolen())", null); } });
+            }
+        }).start();
+    }
+
+    private static String datenUrl(byte[] b, String typ) throws IOException {
+        if (typ == null || !typ.matches("image/[a-z0-9.+-]+")) typ = "image/png";
+        if (b.length < 1200000 && !typ.equals("image/heic") && !typ.equals("image/heif")) return "data:" + typ + ";base64," + Base64.encodeToString(b, Base64.NO_WRAP);
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(b, 0, b.length, o);
+        int n = 1;
+        while (Math.max(o.outWidth, o.outHeight) / n > 1400) n *= 2;
+        o = new BitmapFactory.Options();
+        o.inSampleSize = n;
+        Bitmap m = BitmapFactory.decodeByteArray(b, 0, b.length, o);
+        if (m == null) throw new IOException("kein Bild");
+        int grad = 0;
+        try { // Fotos liegen oft gedreht in der Datei (Konstruktor gibt es ab Android 7)
+            int l = ExifInterface.class.getConstructor(InputStream.class).newInstance(new ByteArrayInputStream(b)).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1);
+            grad = l == 6 ? 90 : l == 3 ? 180 : l == 8 ? 270 : 0;
+        } catch (Exception ignored) { }
+        if (grad != 0) { Matrix d = new Matrix(); d.postRotate(grad); m = Bitmap.createBitmap(m, 0, 0, m.getWidth(), m.getHeight(), d, true); }
+        ByteArrayOutputStream a = new ByteArrayOutputStream();
+        boolean klar = m.hasAlpha();
+        m.compress(klar ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, 88, a);
+        return "data:image/" + (klar ? "png" : "jpeg") + ";base64," + Base64.encodeToString(a.toByteArray(), Base64.NO_WRAP);
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); link(i); }
@@ -248,6 +292,15 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String paket() { try { return new String(update.paket(), StandardCharsets.UTF_8); } catch (IOException e) { return ""; } }
+
+        /** Öffnet die Bildauswahl. Das Ergebnis kommt über politivoBild(). */
+        @JavascriptInterface
+        public void bildWaehlen() {
+            runOnUiThread(new Runnable() { @Override public void run() { try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 8); } catch (Exception e) { bildGewaehlt(null); } } });
+        }
+
+        @JavascriptInterface
+        public String bildHolen() { String s = bild; bild = ""; return s; }
 
         @JavascriptInterface
         public void neuLaden() {

@@ -1,23 +1,23 @@
 // Politivo – Bausteine der Oberfläche
 import { h, Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Percent, HeartHandshake, Leaf, DoorOpen, Siren, House, Earth, Shield, TrendingUp, Briefcase, Users, PiggyBank, Euro, UserPlus, Eye, BadgeCheck, Puzzle, Gauge, Crown, Tent, Megaphone, MapPin, Presentation, Hash, Mic, Flame, ChartPie, HandCoins, LifeBuoy, Compass, UsersRound, Coffee, Zap, Search, ScrollText, FileQuestionMark, Flag, Gavel, MessagesSquare, Building2, LogOut, ChevronRight, ChevronLeft, X, Ellipsis, MessageCircle, Share, Check, Clock, Plus, CalendarDays, Landmark, ChartNoAxesColumn, Star, Vote, SlidersHorizontal, CircleHelp, Trophy, Play, Bot, TriangleAlert, Newspaper, UserMinus, RefreshCw, Link, FileDown, Map as MapIcon, Swords, ShieldCheck, FolderLock, FolderSearch, Sparkles, VenetianMask, Clapperboard, Music, Volume2, VolumeX, MessageSquareWarning, Scale, Eraser, Bus, Timer, Banknote, HandHeart, Magnet, Ban, Rocket, BriefcaseBusiness, Hammer, Target, Brush, Scissors, Undo2, UserX, Radar, CloudLightning, Layers, Sun, Cloud, CloudRain, Snowflake, MicVocal, FlameKindling, PartyPopper, Tv, Smartphone, Radio, Signpost, RectangleHorizontal, CakeSlice, Pizza, KeyRound, Vault, Handshake, Dices, Laugh, Heart, Angry, Brain, Mail, Bomb, Drama, FlipHorizontal2, Coins, Receipt, HeartCrack, Gamepad2, PenLine, Building, Tractor, Trees, Frown, Speech, Rss, Glasses, ChefHat, Wand, Paintbrush, Banana, MessagesSquare as Gespraech, Car, Skull, Copy, Shirt, Hand, Castle, Headphones, Drumstick, Cherry } from 'lucide-preact';
-import { INDICATORS, GROUPS, TOPICS, SITZE } from './data.js';
+import { Percent, HeartHandshake, Leaf, DoorOpen, Siren, House, Earth, Shield, TrendingUp, Briefcase, Users, PiggyBank, Euro, UserPlus, Eye, BadgeCheck, Puzzle, Gauge, Crown, Tent, Megaphone, MapPin, Mic, HandCoins, LifeBuoy, Compass, UsersRound, Coffee, Zap, Search, ScrollText, FileQuestionMark, Flag, Gavel, MessagesSquare, Building2, LogOut, ChevronRight, ChevronLeft, X, Ellipsis, MessageCircle, Share, Check, Clock, Plus, Minus, CalendarDays, Landmark, ChartNoAxesColumn, Star, Vote, SlidersHorizontal, CircleHelp, Trophy, Play, Pause, Bot, TriangleAlert, Newspaper, UserMinus, RefreshCw, Link, FileDown, Map as MapIcon, Swords, ShieldCheck, FolderSearch, Sparkles, Clapperboard, Music, Volume2, VolumeX, MessageSquareWarning, Scale, Timer, Banknote, Target, Layers, Tv, Smartphone, Signpost, Handshake, Laugh, Hand, Frown, Speech, PenLine, GraduationCap, ChartPie, BookOpen, Image, RotateCcw, FastForward, Radio, BatteryMedium, HeartCrack, CloudLightning, ThumbsUp, ThumbsDown, Quote, Presentation, Wallet, Mail } from 'lucide-preact';
+import { INDICATORS, SITZE } from './data.js';
 import { LAENDER, LAND_KEYS } from './karte.js';
 import { sfx } from './ton.js';
+import { bilder } from './bilder.js';
 
-const I = { steuern: Percent, sozial: HeartHandshake, klima: Leaf, migration: DoorOpen, sicherheit: Siren, wohnen: House, eu: Earth, verteidigung: Shield,
+const I = { steuern: Percent, sozial: HeartHandshake, klima: Leaf, migration: Compass, sicherheit: Siren, wohnen: House, eu: Earth, verteidigung: Shield,
   wirtschaft: TrendingUp, arbeit: Briefcase, soziales: HeartHandshake, haushalt: PiggyBank,
-  money: Euro, members: UserPlus, aw: Eye, trust: BadgeCheck, unity: Puzzle, pressure: Gauge, points: Crown,
-  wk: Megaphone, buero: Building2, akte: FolderSearch, innen: Brush, demo: Flag, mv: Gavel, gesetz: ScrollText, dialog: MessagesSquare, ressort: Landmark, austritt: LogOut, land: MapPin, talk: Mic, kurs: Compass, reden: Coffee, kampf: Swords, warnung: TriangleAlert, mission: Target, bau: Hammer, karten: Layers,
-  abwerben: UserX, shitstorm: Flame, maulwurf: VenetianMask, dementi: ShieldCheck, gegen: FlipHorizontal2, anwalt: BriefcaseBusiness, viral: Sparkles, prime: Clapperboard, konzert: Music, bus: Bus, blitz: Building2, extra: Timer, crowd: HandCoins, gross: Banknote, partei: UsersRound, allianz: Coffee, nachschub: Layers, endspurt: Rocket, strasse: Flag, bonus: Crown, geschenk: HandHeart,
-  w_sonne: Sun, w_wolken: Cloud, w_regen: CloudRain, w_schnee: Snowflake, sonne: Sun, a_tuer: DoorOpen, a_buehne: MicVocal, a_grill: FlameKindling, a_party: PartyPopper, a_gegen: Megaphone, stadt: Building, trecker: Tractor, mischung: Trees,
-  k_strasse: Signpost, k_tv: Tv, k_netz: Smartphone, k_plakat: RectangleHorizontal, k_radio: Radio, t_klar: Glasses, t_witzig: Laugh, t_herz: Heart, t_wut: Angry, t_irre: Banana, herz: Heart, stift: PenLine, maske: Drama, wuerfel: Dices, okay: ChevronRight, kampagne: Paintbrush,
-  bart: Brush, torte: CakeSlice, remix: Headphones, pizza: Pizza, tresor: Vault, schluessel: KeyRound, wette: Dices, streich: Bomb, bombe: Bomb, streiche: Layers, rivalen: Swords, deal: Handshake, verrat: HeartCrack, post: Mail, spiel: Gamepad2, lagen: Layers, gegen2: Megaphone, ziel: Target, keller: Castle,
-  s_trick: Wand, s_hart: Hammer, s_schlau: Glasses, s_dieb: Banknote, s_star: Sparkles, s_bau: Building2, s_stur: Shield, s_zock: Dices, ch_sturm: Flame, ch_rede: MicVocal, ch_regen: Coins, ch_quiz: Brain, pr_geld: Coins, pr_bekannt: Eye, pr_karten: Layers, pr_denkzettel: Bomb, rechnung: Receipt, schein: Banknote, muenze: Euro, e_lachen: Laugh, e_heulen: Frown, e_klatschen: Hand, e_tomate: Cherry,
-  recherche: FolderLock, abwehr: ShieldCheck, karte: MapIcon, zentrale: Building2, musik: Music, laut: Volume2, stumm: VolumeX, radar: Radar,
-  weiter: ChevronRight, zurueck: ChevronLeft, zu: X, mehr: Ellipsis, chat: MessageCircle, teilen: Share, ok: Check, uhr: Clock, plus: Plus, monat: CalendarDays, staat: Landmark, parteien: ChartNoAxesColumn, volk: Users, stern: Star, wahl: Vote, optionen: SlidersHorizontal, hilfe: CircleHelp, pokal: Trophy, play: Play, bot: Bot, achtung: TriangleAlert, news: Newspaper, raus: UserMinus, update: RefreshCw, link: Link, datei: FileDown,
-  basis: UsersRound, medien: Mic, finanz: PiggyBank, finanzen: PiggyBank, serioes: BadgeCheck, daten: ChartPie };
+  stand: Tent, tuer: DoorOpen, rede: Megaphone, plakate: Signpost, buero: Building2, presse: Mic, talk: Tv, social: Smartphone, anzeige: Newspaper, spot: Clapperboard, umfrage: ChartPie, spenden: HandCoins, gross: Banknote, werben: UserPlus, schulung: GraduationCap, training: Speech, klausur: Coffee, parteitag: Presentation, beob: FolderSearch, kontrast: Scale, belege: FileQuestionMark, anfrage: MessageSquareWarning, stunde: Timer, entwurf: ScrollText, ausschuss: Search, demo: Flag, misstrauen: Gavel, dialog: MessagesSquare, sofort: LifeBuoy, vertrauen: ShieldCheck,
+  ev_krise: Zap, ev_vorwurf: TriangleAlert, ev_streit: Puzzle, ev_zusage: Mail, ev_koal: Handshake, ev_kritik: Swords, ev_patzer: Mic, ev_bewegung: Megaphone, bewegung: Megaphone, ev_wort: Quote, gut: TrendingUp, kritik: Swords, wechsel: MapIcon, lt: Vote, bruch: HeartCrack, mv: Gavel, gesetz: ScrollText, deal: Handshake, austritt: LogOut, wahl: Vote, staat: Landmark,
+  petition: PenLine, verband: Handshake,
+  ort: MapPin, medien: Radio, partei: UsersRound, gegner: Swords, politik: Landmark, kampagne: Layers, digital: Smartphone, analyse: ChartPie,
+  money: Euro, kasse: Wallet, mitglieder: UsersRound, kraft: BatteryMedium, einig: Puzzle, glaub: BadgeCheck, druck: Gauge, points: Crown, bekannt: Eye, komp: GraduationCap, plan: Plus, planen: CalendarDays, stab: UsersRound,
+  kurs: Compass, daten: ChartPie, herz: HeartHandshake, keller: House, recht: ScrollText,
+  land: MapPin, karte: MapIcon, volk: Users, mission: Target, stift: PenLine, buch: BookOpen, bild: Image, zurueckdreh: RotateCcw, daumen: ThumbsUp, daumenab: ThumbsDown, zitat: Quote, lagen: Layers, blitz: CloudLightning, idee: Sparkles,
+  weiter: ChevronRight, zurueck: ChevronLeft, zu: X, mehr: Ellipsis, chat: MessageCircle, teilen: Share, ok: Check, uhr: Clock, plus: Plus, minus: Minus, monat: CalendarDays, stern: Star, optionen: SlidersHorizontal, hilfe: CircleHelp, pokal: Trophy, play: Play, pause: Pause, schnell: FastForward, bot: Bot, achtung: TriangleAlert, news: Newspaper, raus: UserMinus, update: RefreshCw, link: Link, datei: FileDown, musik: Music, laut: Volume2, stumm: VolumeX, balken: ChartNoAxesColumn,
+  e_lachen: Laugh, e_heulen: Frown, e_klatschen: Hand };
 export const Ico = ({ n, s = 20, w = 2 }) => { const C = I[n] || CircleHelp; return <C size={s} strokeWidth={w} class="ico" aria-hidden="true" />; };
 
 export const komma = (x, n = 1) => Number(x).toFixed(n).replace('.', ',').replace('-', '−');
@@ -31,7 +31,7 @@ export const cx = (...a) => a.filter(Boolean).join(' ');
 
 // Partei als Kachel (wie ein App-Symbol) und als kleines Schild
 const teilen = s => s === 'CDU/CSU' ? 'CDU CSU' : s === 'Tierschutz' ? 'Tier\u00ADschutz' : s;
-export const PIcon = ({ p, s = 44 }) => { const t = teilen(p.short), l = Math.max(...t.split(/[ \u00AD]/).map(x => x.length)); return <span class="picon" style={{ width: s + 'px', height: s + 'px', borderRadius: s * .26 + 'px', background: p.color, color: auf(p.color), fontSize: Math.min(s * .36, s * 1.36 / Math.max(3, l)) + 'px' }}><span>{t}</span></span>; };
+export const PIcon = ({ p, s = 44 }) => { const r = { width: s + 'px', height: s + 'px', borderRadius: s * .26 + 'px' }, bild = bilder()[p.key]; if (bild) return <span class="picon bild" style={r}><img src={bild} alt={p.short} draggable={false} /></span>; const t = teilen(p.short), l = Math.max(...t.split(/[ \u00AD]/).map(x => x.length)); return <span class="picon" style={{ ...r, background: p.color, color: auf(p.color), fontSize: Math.min(s * .36, s * 1.36 / Math.max(3, l)) + 'px' }}><span>{t}</span></span>; };
 export const Chip = ({ p }) => <span class="chip" style={{ background: p.color, color: auf(p.color) }}>{p.short}</span>;
 
 export const Haken = ({ an }) => <span class={cx('haken', an && 'an')} aria-hidden="true">{an && <Ico n="ok" s={15} w={3} />}</span>;
@@ -43,18 +43,7 @@ export const Zahl = ({ v, n = 1, ms = 900 }) => { // zählt weich auf den neuen 
   const [x, setX] = useState(v), a = useRef(v); useEffect(() => { const von = a.current, t0 = performance.now(); if (Math.abs(von - v) < .05 || matchMedia('(prefers-reduced-motion:reduce)').matches) { a.current = v; setX(v); return; } let r; const f = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; a.current = von + (v - von) * e; setX(a.current); if (k < 1) r = requestAnimationFrame(f); }; r = requestAnimationFrame(f); return () => cancelAnimationFrame(r); }, [v]); return komma(x, n); };
 export const Seg = ({ wert, set, opts, label }) => <div class="seg" role="group" aria-label={label} style={{ '--n': opts.length, '--i': Math.max(0, opts.findIndex(o => o[0] === wert)) }} data-leer={opts.every(o => o[0] !== wert) ? '' : null}>{opts.map(([v, t]) => <button type="button" key={v} aria-pressed={wert === v} onClick={() => { sfx.tab(); set(v); }}>{t}</button>)}</div>;
 
-// Wirkungen: Symbol und Zahl
-const EK = { money: ['Kasse', geld], members: ['Mitglieder', tsd], aw: ['Bekanntheit'], trust: ['Vertrauen'], unity: ['Einheit'], pressure: ['Neuwahldruck'], points: ['Einfluss'] };
-export function Wirkung({ d, gov }) {
-  if (!d) return null; const out = [], add = (k, gut, inh, lab) => out.push(<span key={k} class={gut ? 'gut' : 'schlecht'} aria-label={lab}>{inh}</span>);
-  for (const k in EK) if (d[k]) { const v = d[k], f = EK[k][1]; if (!f && Math.abs(v) < .5) continue; const x = (v > 0 ? '+' : '−') + (f ? f(Math.abs(v)) : Math.round(Math.abs(v))); add(k, k === 'pressure' ? (gov ? v < 0 : v > 0) : v > 0, <><Ico n={k} s={15} w={2.4} />{x}</>, EK[k][0] + ' ' + x); }
-  for (const s of ['bond', 'bondNeg']) { const g = Object.entries(d[s] || {}).filter(x => Math.abs(x[1]) >= .1); if (g.length > 4) add(s, true, <><Ico n="volk" s={15} w={2.4} />+</>, 'Bindung zu allen Gruppen steigt'); else for (const [k, v] of g) add(s + k, v > 0, GROUPS[k].kurz + (v > 0 ? ' +' : ' −'), `${GROUPS[k].name} ${v > 0 ? 'mehr' : 'weniger'} Bindung`); }
-  for (const l in d.praes || {}) if (Math.abs(d.praes[l]) >= .1) add('p' + l, d.praes[l] > 0, <><Ico n="land" s={15} w={2.4} />{LAENDER[l].name.length > 9 ? l.toUpperCase() : LAENDER[l].name} {vz(d.praes[l], 1)}</>, `Präsenz ${LAENDER[l].name} ${vz(d.praes[l], 1)}`);
-  if (d.praesAll) add('pa', d.praesAll > 0, <><Ico n="land" s={15} w={2.4} />überall {vz(d.praesAll, 1)}</>, 'Präsenz überall ' + vz(d.praesAll, 1));
-  for (const i in d.ind || {}) add('i' + i, d.ind[i] > 0, <><Ico n={i} s={15} w={2.4} />{vz(d.ind[i])}</>, INDICATORS[i].name + ' ' + vz(d.ind[i]));
-  return out.length ? <span class="wirk">{out}</span> : null;
-}
-export const LandWirkung = ({ e }) => <Wirkung d={{ ind: Object.fromEntries(Object.entries(e).sort((a, b) => b[1] - a[1])) }} />;
+export const LandWirkung = ({ e }) => <span class="wirk">{Object.entries(e).sort((a, b) => b[1] - a[1]).map(([k, v]) => <span key={k} class={v > 0 ? 'gut' : 'schlecht'} aria-label={`${INDICATORS[k].name} ${vz(v)}`}><Ico n={k} s={15} w={2.4} />{vz(v)}</span>)}</span>;
 
 export const ampel = v => v < 35 ? 'var(--rot)' : v < 52 ? 'var(--orange)' : 'var(--gruen)';
 export const Balken = ({ v, farbe, marke }) => <span class="balken"><i style={{ width: Math.max(0, Math.min(100, v)) + '%', background: farbe }} />{marke != null && <u style={{ left: marke + '%' }} />}</span>;
@@ -80,29 +69,28 @@ export function Plenum({ teile, anim, label }) {
 const mitte = p => Object.values(p.pos).reduce((a, b) => a + b, 0);
 export const sitzTeile = (S, ids) => S.parties.filter(p => p.seats > 0 && (!ids || ids.includes(p.id))).sort((a, b) => mitte(a) - mitte(b)).map(p => ({ farbe: hell(p.color), sitze: p.seats, p }));
 
-export function Blatt({ titel, zu, children, unten }) {
-  const ref = useRef(), z = useRef(null);
-  useEffect(() => { sfx.blatt(); const k = e => e.key === 'Escape' && zu(); addEventListener('keydown', k); ref.current?.focus({ preventScroll: true }); return () => removeEventListener('keydown', k); }, []);
-  const ab = e => { z.current = e.touches[0].clientY; }, zieh = e => { if (z.current == null) return; const d = Math.max(0, e.touches[0].clientY - z.current); ref.current.style.transform = `translateY(${d}px)`; ref.current.dataset.d = d; }, los = () => { z.current = null; if (+ref.current.dataset.d > 90) zu(); else ref.current.style.transform = ''; };
-  return <div class="blattbg" onClick={e => e.target === e.currentTarget && zu()}><section class="blatt" role="dialog" aria-modal="true" aria-label={titel} tabIndex="-1" ref={ref}>
-    <header onTouchStart={ab} onTouchMove={zieh} onTouchEnd={los}><i class="griff" /><h2>{titel}</h2><button type="button" class="rund" aria-label="Schließen" onClick={zu}><Ico n="zu" s={17} w={2.6} /></button></header><div class="blattin">{children}</div>{unten && <footer>{unten}</footer>}</section></div>;
+export function Blatt({ titel, zu, zurueck, children, unten, voll, klasse, ohneZu }) {
+  const ref = useRef(), z = useRef(null), inn = useRef();
+  useEffect(() => { sfx.blatt(); ref.current?.focus({ preventScroll: true }); }, []); useEffect(() => { inn.current?.scrollTo(0, 0); }, [titel]);
+  useEffect(() => { const k = e => { if (e.key !== 'Escape') return; zurueck ? zurueck() : zu(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [zurueck, zu]);
+  const ab = e => { z.current = e.touches[0].clientY; }, zieh = e => { if (z.current == null) return; const d = Math.max(0, e.touches[0].clientY - z.current); ref.current.style.transform = `translateY(${d}px)`; ref.current.dataset.d = d; }, los = () => { z.current = null; const d = +ref.current.dataset.d; ref.current.dataset.d = 0; ref.current.style.transform = ''; if (d > 90) zu(); };
+  return <div class="blattbg" onClick={e => e.target === e.currentTarget && zu()}><section class={cx('blatt', voll && 'hoch', klasse)} role="dialog" aria-modal="true" aria-label={titel} tabIndex="-1" ref={ref}>
+    <header onTouchStart={ab} onTouchMove={zieh} onTouchEnd={los}><i class="griff" />{zurueck && <button type="button" class="rund" aria-label="Zurück" onClick={zurueck}><Ico n="zurueck" s={19} w={2.5} /></button>}<h2>{titel}</h2>{!ohneZu && <button type="button" class="rund" aria-label="Schließen" onClick={zu}><Ico n="zu" s={17} w={2.6} /></button>}</header><div class="blattin" ref={inn}>{children}</div>{unten && <footer>{unten}</footer>}</section></div>;
 }
 export const Regler = ({ wert, set, label, ideal }) => <span class="regler"><input type="range" min="1" max="5" step="1" value={wert} aria-label={label} onInput={e => set(+e.target.value)} style={{ '--v': (wert - 1) / 4 }} />{ideal != null && <u style={{ left: `calc(14px + (100% - 28px) * ${(ideal - 1) / 4})` }} />}</span>;
 export const Mini = ({ ich, ideal, farbe }) => <span class="mini" aria-hidden="true">{[1, 2, 3, 4, 5].map(i => <i key={i} class={cx(ideal != null && Math.round(ideal) === i && 'z')} style={i === ich ? { background: farbe || 'var(--akzent)' } : null} />)}</span>;
 export function useUhr(ms = 1000) { const [, s] = useState(0); useEffect(() => { const t = setInterval(() => s(x => x + 1), ms); return () => clearInterval(t); }, []); }
 
 // ---------- Deutschlandkarte ----------
-// farbe(l) -> [Farbe, Deckkraft]; marken(l) -> Inhalt über dem Schild
-const WI = { sonne: Sun, wolken: Cloud, regen: CloudRain, schnee: Snowflake };
-export function Karte({ farbe, ring, zeichen, waehle, an, puls, ziel, wetter }) {
-  return <svg class={cx('dkarte', ziel && 'ziel')} viewBox="-6 -4 598 800" role="group" aria-label="Karte der Bundesländer">
+// farbe(l) -> [Farbe, Deckkraft]; zeichen(l) -> { zeit: Wochen bis zur Landtagswahl, bueros, hier: Zahl der eigenen Vorhaben, not: Krise, fremd: [Farben] }
+export function Karte({ farbe, ring, zeichen, waehle, an, puls, text }) {
+  return <svg class="dkarte" viewBox="-6 -4 598 800" role="group" aria-label="Karte der Bundesländer">
     {LAND_KEYS.map(l => { const [f, o] = farbe(l); return <path key={l} d={LAENDER[l].d} fill-rule="evenodd" class={cx('fl', an === l && 'an')} style={{ fill: f, fillOpacity: o }} onClick={waehle && (() => waehle(l))} />; })}
-    {an && <path d={LAENDER[an].d} class="fl rahmen" />}
-    {LAND_KEYS.map(l => { const L = LAENDER[l], Z = zeichen?.(l) || {}; return <g key={l} class={cx('schild', puls?.(l) && 'puls')} transform={`translate(${L.x} ${L.y})`} onClick={waehle && (() => waehle(l))} role={waehle ? 'button' : null} aria-label={L.name} tabIndex={waehle ? 0 : null} onKeyDown={waehle && (e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), waehle(l)))}>
-      {waehle && <circle r="38" fill="transparent" />}{puls?.(l) && <circle r="25" class="pulsring" />}<circle r="22" class="sk" style={{ stroke: ring?.(l) || 'transparent' }} />{wetter ? h(WI[wetter(l)], { x: -13, y: -13, width: 26, height: 26, color: '#fff', strokeWidth: 2.4 }) : <text y="7">{l.toUpperCase()}</text>}
-      {Z.zeit && <g transform="translate(19 -19)" class="zeit"><circle r="12.500" /><text y="5.500">{Z.zeit}</text></g>}
-      {Z.bueros > 0 && <g transform={`translate(${-(Z.bueros - 1) * 6} 30)`}>{Array.from({ length: Z.bueros }, (_, i) => <rect key={i} x={i * 12 - 4} y="-4" width="8" height="8" rx="2" class="bm" />)}</g>}
-      {Z.teams > 0 && <g transform="translate(-21 -20)" class="tm" key={'t' + Z.teams}><circle r="14" /><text y="6">{Z.teams}</text></g>}
-      {Z.fremd?.length > 0 && Z.fremd.slice(0, 3).map((c, i) => <circle key={i} cx={24} cy={8 + i * 11} r="5" fill={c} stroke="#000" />)}</g>; })}
+    {an && LAENDER[an] && <path d={LAENDER[an].d} class="fl rahmen" />}
+    {LAND_KEYS.map(l => { const L = LAENDER[l], Z = zeichen?.(l) || {}, T = text?.(l); return <g key={l} class={cx('schild', puls?.(l) && 'puls')} transform={`translate(${L.x} ${L.y})`} onClick={waehle && (() => waehle(l))} role={waehle ? 'button' : null} aria-label={L.name} tabIndex={waehle ? 0 : null} onKeyDown={waehle && (e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), waehle(l)))}>
+      {waehle && <circle r="38" fill="transparent" />}{puls?.(l) && <circle r="25" class="pulsring" />}<circle r="22" class="sk" style={{ stroke: ring?.(l) || 'transparent' }} /><text y="7">{T ?? l.toUpperCase()}</text>
+      {Z.zeit && <g transform="translate(20 -19)" class="zeit"><circle r="13.500" /><text y="5.500">{Z.zeit}</text></g>}
+      {Z.bueros > 0 && <g transform={`translate(${-(Z.bueros - 1) * 6} 31)`}>{Array.from({ length: Z.bueros }, (_, i) => <rect key={i} x={i * 12 - 4} y="-4" width="8" height="8" rx="2" class="bm" />)}</g>}
+      {Z.hier > 0 && <g transform="translate(-21 -20)" class="tm" key={'t' + Z.hier}><circle r="13" /><path d="M-5 0h10M0 -5v10" transform="rotate(0)" /></g>}</g>; })}
   </svg>;
 }

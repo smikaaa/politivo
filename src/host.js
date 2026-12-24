@@ -1,28 +1,35 @@
-// Politivo – Spielleitung. Läuft beim Gastgeber (oder allein im Einzelspieler) und ist die einzige Stelle, die den Spielstand ändert.
+// Politivo – Spielleitung. Läuft beim Gastgeber (oder allein im Einzelspieler) und ist die einzige Stelle, die den Spielstand ändert. Hier tickt auch die Uhr.
 import * as E from './engine.js';
-import { REAL, LAENGEN, STUFEN, TOPIC_KEYS } from './data.js';
-import { SZENEN, showNeu, showWeiter, showAntwort } from './spass.js';
+import { REAL, LAENGEN, STUFEN, SZENEN, TOPIC_KEYS } from './data.js';
 import { HostNet, BUILD, native } from './net.js';
+import { laden, sichern } from './speicher.js';
+export { laden, sichern };
 
 const txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
-export const SAVE = 'politivo.spiel';
-// In der App liegt der Spielstand in eigenen Dateien, im Browser im Speicher der Seite
-export const laden = k => { try { const N = native(); return JSON.parse(N?.lesen ? N.lesen(k) || 'null' : localStorage.getItem(k)); } catch { return null; } };
-export const sichern = (k, v) => { try { const N = native(), x = v == null ? null : JSON.stringify(v); if (N?.schreiben) N.schreiben(k, x || ''); else if (x == null) localStorage.removeItem(k); else localStorage.setItem(k, x); } catch { /* Speicher gesperrt: dann eben ohne */ } };
-
-export const EMOS = ['lachen', 'heulen', 'klatschen', 'tomate'];
+export const SAVE = 'politivo.spiel', EMOS = ['klatschen', 'lachen', 'heulen'];
+export const TEMPO = { allein: [14, 9, 4], lobby: [30, 20, 12] }; // Sekunden pro Woche: ruhig, normal, schnell
 export class Host {
   constructor({ S, tokens, solo, onState, onStatus }) {
     this.S = S; this.solo = solo; this.tokens = tokens || {}; this.onState = onState; this.cids = new Map(); // cid -> Spieler
+    this.halt = false; this.war = 0; this.t = performance.now(); // halt: Einzelspieler schaut sich gerade etwas an. war: vergangene Zeit in dieser Woche
+    if (S.pause === undefined || S.phase === 'lauf') S.pause = 'start'; S.stufeT ??= 1;
     this.net = solo ? null : new HostNet(S.code, { msg: (c, m) => this.rx(c, m), weg: c => this.weg(c), status: () => onStatus?.() });
-    this.tick = setInterval(() => this.uhr(), 500);
+    this.tick = setInterval(() => this.uhr(), 200);
   }
   static neu(settings, name, code, solo) {
-    const S = E.createLobby(settings, code);
+    const g = settings || {}, S = E.createLobby({ ...(LAENGEN[g.laenge] ? { laenge: g.laenge } : {}), ...(STUFEN[g.stufe] ? { stufe: g.stufe } : {}), ...(['klein', 'gleich'].includes(g.start) ? { start: g.start } : {}), zahl: E.clamp(+g.zahl || 7, 3, 10), szenario: SZENEN[g.szenario] ? g.szenario : null }, code); // gespeicherte Einstellungen können von einer älteren Version sein
     S.players.push({ id: 'p1', name: txt(name, 16) || (solo ? 'Du' : 'Spieler 1'), host: true, on: true, ready: false, choice: null });
     return S;
   }
-  // Nachrichten von anderen Handys
+  // ---------- Uhr ----------
+  tempo() { return TEMPO[this.solo ? 'allein' : 'lobby'][this.S.stufeT ?? 1] * 1000 / (globalThis.POLITIVO_ZEIT || 1); } // POLITIVO_ZEIT: Zeitraffer nur für Tests
+  laeuft() { return this.S.phase === 'lauf' && !this.S.pause && !this.halt; }
+  uhr() { const j = performance.now(), d = Math.min(1000, j - this.t); this.t = j; if (!this.laeuft()) return; this.war += d; if (this.war < this.tempo()) return; this.war = 0; const S = this.S; E.woche(S); if (this.solo && S.phase === 'lauf' && !S.pause && !S.parties[0].proj.length && !S.parties[0].ereignis.length) S.pause = 'leer'; this.commit(); } // allein: Läuft gar nichts mehr, wartet die Zeit
+ 
+  setHalt(on) { if (this.halt === !!on) return; this.halt = !!on; this.t = performance.now(); this.verteile(); }
+  stand() { return { an: this.laeuft(), pause: this.S.pause || null, war: Math.round(this.war), tempo: this.tempo(), stufe: this.S.stufeT ?? 1 }; }
+
+  // ---------- Nachrichten von anderen Handys ----------
   rx(cid, m) {
     if (m.t === 'hallo') {
       // Mitspieler mit älterer App bekommen die neue Version direkt von hier
@@ -39,9 +46,12 @@ export class Host {
       this.cids.set(cid, pid); const pl = S.players.find(p => p.id === pid); if (pl) { pl.on = true; if (S.phase === 'lobby' && m.name) pl.name = txt(m.name, 16) || pl.name; }
       return this.commit();
     }
-    const pid = this.cids.get(cid); if (pid) this.handle(pid, m);
+    const pid = this.cids.get(cid); if (!pid) return;
+    if (m.t === 'probe') return this.net.send(cid, { t: 'probe', nr: m.nr, r: this.probe(pid, m.k, m.x) });
+    this.handle(pid, m);
   }
   weg(cid) { const pid = this.cids.get(cid); this.cids.delete(cid); if (!pid || [...this.cids.values()].includes(pid)) return; const pl = this.S.players.find(p => p.id === pid); if (pl) { pl.on = false; this.commit(); } }
+  probe(pid, k, x) { try { const r = this.S.phase === 'lauf' && E.party(this.S, pid) && E.probe(this.S, pid, String(k), x || {}); if (!r) return null; const { sum, ...rest } = r; return rest; } catch { return null; } }
 
   handle(pid, m) {
     const S = this.S, pl = S.players.find(p => p.id === pid), host = pid === 'p1'; if (!pl) return;
@@ -50,25 +60,36 @@ export class Host {
       case 'bereit': if (S.phase !== 'lobby' || !pl.choice) return; pl.ready = !!m.on; break;
       case 'einst': if (!host || S.phase !== 'lobby') return; this.einst(m.s); break;
       case 'raus': if (!host || S.phase !== 'lobby' || m.id === 'p1') return; S.players = S.players.filter(p => p.id !== m.id); for (const t in this.tokens) if (this.tokens[t] === m.id) delete this.tokens[t]; for (const [c, p] of this.cids) if (p === m.id) { this.net?.send(c, { t: 'nein', text: 'Du wurdest aus der Lobby entfernt.' }); this.cids.delete(c); } break;
-      case 'start': if (!host || S.phase !== 'lobby' || S.players.some(p => !p.choice)) return; delete S.tut; if (!this.solo) S.settings.szenario = null; E.startGame(S); S.runde = Date.now(); break;
+      case 'start': if (!host || S.phase !== 'lobby' || S.players.some(p => !p.choice)) return; delete S.tut; if (!this.solo) S.settings.szenario = null; S.mehr = !this.solo; E.startGame(S); S.pause = 'start'; this.war = 0; break;
       case 'programm': E.setProgramm(S, pid, m); break;
-      case 'plan': if (!E.setPlan(S, pid, m.plan || {})) return; break;
-      case 'offen': E.unPlan(S, pid); break;
+      // Zeit
+      case 'pause': if (S.phase !== 'lauf') return; S.pause = m.on ? pid : null; if (!this.solo) this.sage(m.on ? `${pl.name} hat angehalten` : `${pl.name} lässt weiterlaufen`); break;
+      case 'tempo': if (!host || ![0, 1, 2].includes(m.n)) return; S.stufeT = m.n; this.war = Math.min(this.war, this.tempo() * .9); break;
+      // Spielzüge
+      case 'starte': if (!E.starte(S, pid, String(m.k), m.x || {})) return this.verteile(); if (S.pause === 'leer') S.pause = null; if (S.pause === 'start' && !S.woche && S.parties.every(p => !p.human || p.bot || p.proj.length)) S.pause = null; break;
+      case 'abbrechen': E.abbrechen(S, pid, m.id); break;
+      case 'stab': E.setStab(S, pid, m.k, +m.n); break;
+      case 'ev': if (!E.antwort(S, pid, m.id, m.a || {})) return this.verteile(); break;
+      case 'stimme': E.stimme_(S, pid, m.id, m.v); break;
+      case 'austritt': E.austritt(S, pid); break;
       case 'deal': if (!E.deal(S, pid, m.x || {})) return; break;
       case 'dealja': E.dealAntwort(S, m.id, pid, !!m.ja); break;
+      case 'duell': E.duellAntwort(S, pid, m.a || {}); break;
+      case 'duellok': E.duellWeiter(S, pid); break;
       case 'emo': { const t = Date.now(); if (!EMOS.includes(m.e) || t - (this.emoZeit?.[pid] || 0) < 350) return; (this.emoZeit ??= {})[pid] = t; for (const c of this.cids.keys()) this.net?.send(c, { t: 'emo', von: pid, e: m.e }); globalThis.dispatchEvent?.(new CustomEvent('politivo-emo', { detail: { von: pid, e: m.e } })); return; }
-      case 'show': { if (S.phase !== 'lobby') return; const da = S.players.filter(p => p.on).map(p => p.id); if (m.x === 'an') { if (!host) return; S.tut = showNeu(); } else if (m.x === 'aus') { if (!host) return; delete S.tut; } else if (!S.tut) return; else if (m.x === 'weiter') { if (!host) return; S.tut = showWeiter(S.tut, da) || undefined; if (!S.tut) delete S.tut; } else S.tut = showAntwort(S.tut, pid, m.a, da); break; }
+      case 'rundgang': if (!host || S.phase !== 'lobby') return; if (m.i == null) delete S.tut; else S.tut = { i: Math.max(0, Math.round(+m.i) || 0) }; break; // alle Handys zeigen denselben Schritt
       case 'angebot': E.koalOffer(S, pid, m.o || {}); break;
       case 'antwort': E.koalAnswer(S, pid, !!m.ja); break;
       case 'verzicht': E.koalPass(S, pid); break;
       case 'minder': E.koalMinder(S, pid); break;
       case 'ki': if (!host || m.id === 'p1') return; E.setBot(S, m.id, !!m.on); break;
       case 'chat': { const x = txt(m.text, 240); if (!x) return; S.chat.push({ n: (S.chat.at(-1)?.n || 0) + 1, von: pid, name: pl.name, text: x }); S.chat = S.chat.slice(-60); break; }
-      case 'nochmal': if (!host || S.phase !== 'ende') return; { const N = E.createLobby(S.settings, S.code); N.players = S.players.map(p => ({ ...p, ready: false })); N.chat = S.chat; this.S = N; break; }
+      case 'nochmal': if (!host || S.phase !== 'ende') return; { const N = E.createLobby(S.settings, S.code); N.players = S.players.map(p => ({ ...p, ready: false })); N.chat = S.chat; N.stufeT = S.stufeT; N.pause = 'start'; this.S = N; break; }
       default: return;
     }
     this.commit();
   }
+  sage(text) { const S = this.S; S.chat.push({ n: (S.chat.at(-1)?.n || 0) + 1, von: null, text }); S.chat = S.chat.slice(-60); }
   wahl(pid, c) {
     if (!c) return null; const S = this.S;
     if (c.kind === 'eigen') {
@@ -80,33 +101,24 @@ export class Host {
   }
   einst(s) {
     const x = this.S.settings, ok = (v, l, d) => l.includes(v) ? v : d;
-    this.S.settings = { laenge: ok(s.laenge, Object.keys(LAENGEN), x.laenge), stufe: ok(s.stufe, Object.keys(STUFEN), x.stufe), start: ok(s.start, ['klein', 'gleich'], x.start), zahl: E.clamp(+s.zahl || x.zahl, 3, 9), timer: ok(+s.timer, [0, 90, 120, 180, 240], x.timer), szenario: SZENEN[s.szenario] ? s.szenario : null };
+    this.S.settings = { laenge: ok(s.laenge, Object.keys(LAENGEN), x.laenge), stufe: ok(s.stufe, Object.keys(STUFEN), x.stufe), start: ok(s.start, ['klein', 'gleich'], x.start), zahl: E.clamp(+s.zahl || x.zahl, 3, 10), szenario: SZENEN[s.szenario] ? s.szenario : null };
   }
-  // Nach jeder Änderung: weiterspielen, wenn alle fertig sind, speichern, verteilen
+  // Nach jeder Änderung: speichern und verteilen
   commit() {
-    const S = this.S; if (E.allReady(S) && S.phase === 'monat') E.resolveMonth(S);
-    const key = S.phase + S.round; if (this.key !== key) { this.key = key; this.ende = S.settings.timer && S.phase === 'monat' && !this.solo ? Date.now() + S.settings.timer * 1000 + (S.round > 1 ? 30000 : 30000) : 0; }
-    sichern(SAVE, S.phase === 'ende' ? null : { S, tokens: this.tokens, solo: this.solo, zeit: Date.now() });
-    this.verteile();
+    const S = this.S; if (this.phase !== S.phase) { if (S.phase === 'lauf' && this.phase === 'koalition') { this.war = 0; if (this.solo) S.pause = 'start'; } this.phase = S.phase; }
+    sichern(SAVE, S.phase === 'ende' ? null : { S, tokens: this.tokens, solo: this.solo, zeit: Date.now() }); this.verteile();
   }
-  verteile() {
-    for (const [cid, pid] of this.cids) this.net.send(cid, { t: 'stand', ich: pid, rest: this.rest(), S: sicht(this.S, pid) });
-    this.onState(sicht(this.S, 'p1'), 'p1', this.rest());
-  }
-  rest() { return this.ende ? Math.max(0, this.ende - Date.now()) : 0; }
-  uhr() { if (!this.ende || Date.now() < this.ende + 2500 || this.S.phase !== 'monat') return; this.ende = 0; for (const p of this.S.parties) p.ready = true; this.commit(); }
+  verteile() { const uhr = this.stand(); for (const [cid, pid] of this.cids) this.net.send(cid, { t: 'stand', ich: pid, uhr, S: sicht(this.S, pid) }); this.onState(sicht(this.S, 'p1'), 'p1', uhr); }
   close() { clearInterval(this.tick); this.net?.close(); }
 }
 
-// Was ein Spieler sehen darf: Pläne, Berichte und Karten der anderen bleiben geheim
+// Was ein Spieler sehen darf: Kasse, laufende Vorhaben, Personal und Ergebnisse der anderen bleiben geheim. Das Innenleben der Bevölkerung kennt niemand.
 export function sicht(S, pid) {
-  const V = { ...S }; delete V.rng; delete V.evLast; delete V.kiPlan;
+  const V = { ...S }; for (const k of ['rng', 'dyn', 'volkSeed', 'ideal', 'letzte', 'gewesen', 'leer', 'reg']) delete V[k];
   if (S.parties && S.phase !== 'ende') {
-    const me = E.party(S, pid), sieht = me?.abt.daten >= 3;
-    V.parties = S.parties.map(p => p.id === pid ? p : { ...p, plan: null, card: null, cards: undefined, knows: [], money: null, hand: [], fallen: [], akten: {}, mission: null, wissen: {}, letzte: {}, buero: p.buero,
-      spaeh: sieht && S.phase === 'monat' ? (S.kiPlan?.[p.id] || (p.ready && p.plan) || {}).teams?.filter(t => t.s).map(t => ({ o: t.o, s: t.s })) : undefined });
-    V.groups = S.groups?.map(({ mag, ...g }) => g); V.deals = S.deals?.filter(d => d.von === pid || d.an === pid); V.frei = S.frei?.filter(d => d.p === pid || d.fuer === pid); V.zusagen = S.zusagen?.filter(d => d.p === pid || d.fuer === pid);
-    V.reports = { [pid]: S.reports[pid] || [] }; V.bedroht = E.bedroht(S, pid);
-  } else if (S.parties) V.reports = {};
+    const me = E.party(S, pid);
+    V.parties = S.parties.map(p => { const { _aus, grund, groll, leichen, ...q } = p; if (p.id === pid) return q; const s = me && ((me.sieht[p.id] || 0) >= S.woche || me.stab.analyse >= 3) && S.woche; return { ...q, money: s ? p.money : null, proj: s ? p.proj.map(v => ({ id: v.id, k: v.k, x: { l: v.x.l, t: v.x.t, q: v.x.q }, w: v.w, rest: v.rest })) : [], belegt: p.proj.length, stab: null, mat: {}, sieht: {}, ereignis: [], post: [], daten: null, ziel: null, spot: null, prep: 0, kraft: null, einig: Math.round(p.einig / 10) * 10, schulung: 0, sperre: {}, wort: undefined, nahg: undefined, durchblick: !!s }; });
+    V.deals = S.deals?.filter(d => d.von === pid || d.an === pid); V.zusagen = S.zusagen?.filter(d => d.p === pid || d.fuer === pid);
+  } else if (S.parties) V.parties = S.parties.map(({ _aus, grund, groll, leichen, ...q }) => q);
   return JSON.parse(JSON.stringify(V));
 }

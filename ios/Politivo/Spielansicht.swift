@@ -61,6 +61,7 @@ final class Spielbruecke: NSObject, WKScriptMessageHandler, WKNavigationDelegate
         (function () {
           var d = \(daten), s = function (t, x) { window.webkit.messageHandlers.politivo.postMessage(Object.assign({ t: t }, x || {})); };
           window.PolitivoNative = {
+            dateiwahl: true,
             lesen: function (k) { return d[k] || ''; },
             schreiben: function (k, v) { if (v) d[k] = v; else delete d[k]; s('schreiben', { k: k, v: v || '' }); },
             bereit: function () { s('bereit'); return JSON.stringify({ version: \(update.laufend), adresse: \(js(adresse)) }); },

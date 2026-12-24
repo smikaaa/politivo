@@ -1,0 +1,147 @@
+// Politivo – die Bevölkerung. 800 simulierte Menschen (50 je Land) mit Alter, Umfeld, Ansichten, Mediennutzung und Erinnerungen.
+// Nichts, was Parteien tun, hat eine feste Wirkung: Jeder Mensch reagiert für sich, das Ergebnis ist die Summe daraus.
+// Grundlage sind Befunde aus der Wahlforschung, zum Beispiel:
+// - Werbung wirkt stark, verpufft aber nach ein bis zwei Wochen (Gerber u. a. 2011)
+// - Gespräche an der Haustür ändern selten Meinungen, bringen aber eigene Leute zur Wahl (Kalla/Broockman 2018, Uni Mainz)
+// - Anhänger verzeihen Skandale eher, Heuchelei wird härter bestraft
+// - Persönliche Angriffe fallen auf den Angreifer zurück, sachliche Kritik kaum
+// - Wichtig ist, worüber gerade geredet wird und wem man bei dem Thema etwas zutraut (Agenda, Themenkompetenz)
+// - Reichweiten der Kanäle nach Alter: Umfrage der Konrad-Adenauer-Stiftung zur Bundestagswahl 2025
+// Wie echte Menschen zu echten Parteien stehen, kommt absichtlich nirgends vor. Für alle Parteien gelten dieselben Regeln.
+import { TOPICS, TOPIC_KEYS as TK, GROUPS, GROUP_KEYS as GK } from './data.js';
+import { LAENDER, LAND_KEYS as LK, EW_SUMME } from './karte.js';
+
+export const JE_LAND = 50, N = JE_LAND * LK.length;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, r1 = x => Math.round(x * 10) / 10;
+export const wuerfel = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const ALTER = { jung: [18, 29], familien: [29, 50], rente: [66, 88], industrie: [23, 64], selbst: [28, 66], oeffi: [24, 65], gering: [21, 66], stadt: [20, 74], land: [24, 80] };
+const FRAU = ['Renate', 'Ayşe', 'Lena', 'Petra', 'Fatma', 'Julia', 'Ingrid', 'Sophie', 'Olga', 'Claudia', 'Mia', 'Heike', 'Nadia', 'Birgit', 'Elif', 'Hannah', 'Monika', 'Agnieszka', 'Karin', 'Leonie', 'Uschi', 'Thi Mai', 'Sabine', 'Johanna'], MANN = ['Jürgen', 'Mehmet', 'Paul', 'Thomas', 'Karl-Heinz', 'Jonas', 'Dimitri', 'Stefan', 'Emre', 'Wolfgang', 'Luca', 'Bernd', 'Samir', 'Uwe', 'Finn', 'Marek', 'Dieter', 'Tobias', 'Ali', 'Horst', 'Ben', 'Giovanni', 'Rolf', 'Max'];
+const UMFELD = { jung: 'in Ausbildung', familien: 'mit zwei Kindern', rente: 'im Ruhestand', industrie: 'aus dem Betrieb', selbst: 'selbstständig', oeffi: 'im öffentlichen Dienst', gering: 'mit knappem Budget', stadt: 'aus der Großstadt', land: 'vom Dorf' };
+
+const merk = new Map(); // feste Eigenschaften werden aus dem Startwert erzeugt und müssen nicht gespeichert werden
+export function menschen(S) {
+  const key = S.volkSeed; if (merk.has(key)) return merk.get(key); if (merk.size > 3) merk.clear();
+  const r = wuerfel(key), M = [], nv = () => (r() + r() + r() - 1.5) / 1.5; // grob normalverteilt, -1 bis 1
+  for (const l of LK) {
+    const art = LAENDER[l].art, mix = GK.map(g => { let w = GROUPS[g].w; if (art === 'stadt') w *= { stadt: 4.5, land: 0, jung: 1.4 }[g] ?? 1; if (art === 'land') w *= { stadt: .4, land: 1.8 }[g] ?? 1; return w; }), sum = mix.reduce((a, b) => a + b, 0);
+    for (let n = 0; n < JE_LAND; n++) {
+      let z = (n + r()) / JE_LAND * sum, gi = 0; while (gi < GK.length - 1 && (z -= mix[gi]) > 0) gi++;
+      const g = GK[gi], G = GROUPS[g], [a0, a1] = ALTER[g], al = Math.round(a0 + r() * (a1 - a0)), lager = nv() * .75; // Menschen liegen insgesamt eher links oder rechts von ihrer Gruppe
+      const x = TK.map(t => clamp((S.ideal?.[g]?.[t] ?? G.ideal[t]) + lager + nv() * 1.15, 1, 5)), s = TK.map(t => clamp(G.sal[t] * (.35 + r() * 1.3), .15, 3)), ss = s.reduce((a, b) => a + b, 0) / 8;
+      M.push({ l, g, al, x, s: s.map(v => v / ss), i: clamp(.28 + r() * .55 + (al - 45) / 260, .08, 1), k: clamp(.15 + r() * .8, 0, 1), n: LAENDER[l].ew / EW_SUMME / JE_LAND, f: r() < .51,
+        m: { tv: clamp(.3 + (al - 18) / 95 + nv() * .2, .1, 1), print: clamp(.3 + (al - 18) / 170 + nv() * .2, .05, .8), so: clamp(1.02 - (al - 18) / 68 + nv() * .15, .04, .95), strasse: clamp(.93 + nv() * .1, .6, 1), stand: clamp(.54 + nv() * .3, .1, .9), tuer: clamp(.6 + nv() * .35, .1, 1), event: 1 } });
+    }
+  }
+  merk.set(key, M); return M;
+}
+export const wer = (S, i) => { const m = menschen(S)[i]; return { name: (m.f ? FRAU : MANN)[(i * 7 + (S.volkSeed & 15)) % 24], al: m.al, um: UMFELD[m.g], l: m.l, g: m.g }; };
+
+// Veränderliches Gedächtnis: je Mensch und Partei Meinung (dauerhaft), Eindruck (kurz) und Bekanntheit
+export function neuesGedaechtnis(S) { const P = S.parties.length, z = v => Array(N * P).fill(v); S.dyn = { P, lang: z(0), kurz: z(0), kennt: z(0), bind: Array(N).fill(-1), fest: Array(N).fill(0) }; }
+
+// ---------- Wen würde ich wählen? ----------
+const B_NAH = 7.4, B_KOMP = 2.1;
+const wbuf = new Float64Array(8);
+function nutzen(S, m, i, out, att) { // Nutzen jeder Partei für einen Menschen
+  const D = S.dyn, P = D.P, reg = S.reg?.[m.l]; let ws = 0; for (let t = 0; t < 8; t++) { wbuf[t] = m.s[t] * (.45 + .55 * att[t]); ws += wbuf[t]; }
+  for (let p = 0; p < P; p++) {
+    const q = S.parties[p], o = i * P + p, pos = q._pos, ko = q._komp; let d = 0, k = 0;
+    for (let t = 0; t < 8; t++) { d += wbuf[t] * Math.abs(m.x[t] - pos[t]); k += wbuf[t] * ko[t]; }
+    out[p] = B_NAH * (1 - d / ws / 4) + B_KOMP * (k / ws / 100 - .5) + (q._aus || 0) + (reg ? reg[p] : 0) + .02 * D.lang[o] + .024 * D.kurz[o] + 1.15 * (q.glaub - 50) / 50 + .55 * (q.einig - 60) / 50 + (D.bind[i] === p ? D.fest[i] * 1.9 : 0) + q._amt * ((S.zufr[m.g] - 48) / 50) + 1.35 * Math.log(Math.max(4, D.kennt[o]) / 100);
+  }
+}
+export function vorbereiten(S) { // Zwischenwerte für die schnelle Rechnung
+  for (const p of S.parties) { p._pos = TK.map(t => p.pos[t]); p._komp = TK.map(t => p.komp[t]); p._amt = !S.gov ? 0 : S.gov.kanzler === p.id ? 1.5 : S.gov.partner.includes(p.id) ? .9 : -.35; }
+  return TK.map(t => S.themen[t] / 12.5);
+}
+export function aufraeumen(S) { for (const p of S.parties) { delete p._pos; delete p._komp; delete p._amt; } }
+export function umfrage(S) { // Länder- und Bundeswerte, Werte je Gruppe, Wahlbeteiligung
+  const M = menschen(S), D = S.dyn, P = D.P, att = vorbereiten(S), u = new Float64Array(P), L = {}, G = Object.fromEntries(GK.map(g => [g, new Float64Array(P + 1)])), bund = new Float64Array(P + 1), bek = new Float64Array(P); let bet = 0;
+  for (const l of LK) L[l] = new Float64Array(P + 1);
+  for (let i = 0; i < N; i++) {
+    const m = M[i]; nutzen(S, m, i, u, att); let mx = -1e9; for (let p = 0; p < P; p++) if (u[p] > mx) mx = u[p];
+    let sum = Math.exp((S.leer - mx) * 1.15) * .06; for (let p = 0; p < P; p++) { u[p] = Math.exp((u[p] - mx) * 1.15); sum += u[p]; bek[p] += D.kennt[i * P + p] * m.n; }
+    const geht = clamp(.5 + .42 * m.i + .05 * (mx - S.leer), .3, .97); bet += geht * m.n;
+    for (let p = 0; p <= P; p++) { const a = p < P ? u[p] / sum : Math.exp((S.leer - mx) * 1.15) * .06 / sum, v = a * Math.min(1, geht * (p < P ? 1 + .3 * (S.states[m.l].mob[S.parties[p].id] || 0) * (1.15 - m.i) : 1)); L[m.l][p] += v; G[m.g][p] += v * m.n; bund[p] += v * m.n; }
+  }
+  const proz = a => { const s = a.reduce((x, y) => x + y, 0) || 1; return Object.fromEntries(S.parties.map((p, i) => [p.id, 100 * a[i] / s])); };
+  aufraeumen(S);
+  return { bund: proz(bund), land: Object.fromEntries(LK.map(l => [l, proz(L[l])])), gruppe: Object.fromEntries(GK.map(g => [g, proz(G[g])])), bekannt: Object.fromEntries(S.parties.map((p, i) => [p.id, bek[i]])), beteiligung: 100 * bet };
+}
+
+// Jede Haltung stößt bei den einen auf Zustimmung und bei den anderen auf Ablehnung. Damit keine politische Richtung von Haus aus
+// im Vorteil ist, wird der Durchschnitt über alle Menschen herausgerechnet: Das Programm entscheidet, WER sich angesprochen fühlt.
+const mit = new Map(), HALT = (x, t, s, pos) => { const v = clamp(1 - Math.abs(x - pos) / 1.45, -1.25, 1) * Math.min(1.9, s); return v; };
+function mittel(S, ti, pos) { const k = S.volkSeed + '_' + ti + '_' + Math.round(pos * 4); if (mit.has(k)) return mit.get(k); if (mit.size > 400) mit.clear(); let a = 0; for (const m of menschen(S)) { const v = HALT(m.x[ti], ti, m.s[ti], pos); a += (v > 0 ? v * .78 : v * 1.05) * m.n; } mit.set(k, a); return a; }
+// ---------- Botschaften ----------
+// b: { p Absender, t Thema, pos Haltung 1..5, q Ziel eines Angriffs, kanal, l Land, g Zielgruppe, reich 0..1, kraft, art:{angriff,persoenlich,fakten,naehe,versprechen,laut} }
+// nur: Prognose ohne Wirkung (schaut sich nur eine Stichprobe an). Gibt zurück, wie es ankam.
+export function wirke(S, b, nur, r = Math.random) {
+  const M = menschen(S), D = S.dyn, P = D.P, pi = S.parties.findIndex(p => p.id === b.p), p = S.parties[pi], qi = b.q ? S.parties.findIndex(x => x.id === b.q) : -1, q = S.parties[qi], ti = TK.indexOf(b.t), A = b.art || {}, pos = b.pos ?? p.pos[b.t] ?? 3;
+  const bruch = b.t && Math.abs(pos - p.pos[b.t]) >= 1.25 ? .5 : 1, wind = clamp(1 - (p.poll - 20) / 34, .2, 1), kr = b.kraft ?? 1, kp = b.t ? p.komp[b.t] : 50, glaub = (.5 + .5 * p.glaub / 100 + (kp - 50) / 170) * bruch, lz = b.halt ?? .25, wichtig = b.t ? .62 + .38 * Math.min(2.2, S.themen[b.t] / 12.5) : 1;
+  const mitte = ti >= 0 ? mittel(S, ti, pos) : 0, E = { gesehen: 0, gut: 0, mies: 0, sum: 0, stimmen: [], gruppe: {} }, best = [];
+  for (let i = 0; i < N; i += nur ? 4 : 1) {
+    const m = M[i]; if (b.l && m.l !== b.l) continue;
+    let e = (b.reich ?? .3) * (b.kanal ? m.m[b.kanal] : 1) * (b.kanal === 'tuer' || b.kanal === 'strasse' ? 1 : .55 + .75 * m.i) * (b.g ? m.g === b.g ? 1.7 : .3 : 1); if (!nur) e *= .6 + r() * .8; e = Math.min(1, e); if (e < .01) continue;
+    const o = i * P + pi, eigen = D.bind[i] === pi, fremd = D.bind[i] >= 0 && !eigen ? D.fest[i] : 0; let d = 0, warum = 'egal';
+    if (ti >= 0) { const nah = clamp(1 - Math.abs(m.x[ti] - pos) / 1.45, -1.25, 1), v = nah * Math.min(1.9, m.s[ti]); d = ((v > 0 ? v * glaub : v * 1.05) - mitte + .24 * glaub) * wichtig; warum = nah > .35 ? (glaub < .62 ? 'zweifel' : 'einig') : nah < -.25 ? 'dagegen' : 'egal'; } else d = .35 * glaub;
+    if (A.fakten) d += A.fakten * (m.i - .42) * .5; if (A.naehe) { d += A.naehe * (.42 - .25 * m.k) * (d > -.5 ? 1 : .3); if (d > .5 && A.naehe > .6 && i % 3 === 0) warum = 'nah'; }
+    if (A.versprechen) { const x = A.versprechen * (.5 - m.k) * .9; d += x; if (x < -.18) warum = 'versprechen'; } if (A.laut) { d -= A.laut * m.k * .5; if (m.k > .6 && A.laut > .5) warum = 'laut'; }
+    if (A.angriff && q) { // Angriff: trifft den Gegner, kostet aber selbst Sympathie
+      const treu = D.bind[i] === qi ? D.fest[i] : 0, sitzt = A.angriff * (.7 + .5 * (A.fakten || 0) + (b.material || 0) * .22) * (1 - treu * .8) * clamp(.55 + (kp - q.komp[b.t || TK[0]]) / 120 + (ti >= 0 ? (Math.abs(m.x[ti] - q.pos[b.t]) - 1) * .3 : 0), .1, 1.5), rueck = A.angriff * (.2 + 1.15 * (A.persoenlich || 0)) * (1 + treu * 1.6) * (.6 + m.k * .5);
+      d -= rueck; if (rueck > .75) warum = 'fies'; else if (sitzt > .75 && d > 0) warum = 'recht';
+      if (!nur) { const oq = i * P + qi, x = -11 * e * sitzt * kr; D.kurz[oq] = r1(clamp(D.kurz[oq] + x * .7, -100, 100)); D.lang[oq] = r1(clamp(D.lang[oq] + x * .3, -100, 100)); } E.ziel = (E.ziel || 0) - 11 * e * sitzt * kr * m.n;
+    }
+    d *= d > 0 ? 1 - .72 * fremd : eigen ? 1 - .55 * D.fest[i] : 1; const voll = d > 0 ? D.lang[o] + .5 * D.kurz[o] : -D.lang[o] - .5 * D.kurz[o], x = 13 * e * d * kr * (voll > 0 ? Math.max(.12, 1 - voll / 62) : 1) * (d > 0 ? wind : 1); // Wer schon überzeugt ist, lässt sich kaum noch mehr überzeugen. Und je größer eine Partei, desto stärker der Gegenwind (wind)
+   
+    E.gesehen += e * m.n; if (d > .12) E.gut += e * m.n; else if (d < -.12) E.mies += e * m.n; E.sum += x * m.n; E.gruppe[m.g] = (E.gruppe[m.g] || 0) + x * m.n / GROUPS[m.g].w;
+    if (!nur) { D.kurz[o] = r1(clamp(D.kurz[o] + x * (1 - lz), -100, 100)); D.lang[o] = r1(clamp(D.lang[o] + x * lz, -100, 100)); D.kennt[o] = r1(Math.min(99, D.kennt[o] + e * 13 * kr * (1 - D.kennt[o] / 100))); if (Math.abs(x) > 1.2) best.push([i, x, warum]); }
+  }
+  const f = nur ? 4 : 1, g = E.gesehen || 1; E.gutP = Math.round(100 * E.gut / g); E.miesP = Math.round(100 * E.mies / g); E.gesehen *= f; E.sum *= f; if (E.ziel) E.ziel *= f; if (bruch < 1) E.bruch = 1;
+  if (!nur) { best.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])); const top = best.slice(0, 40), nimm = z => { const L = top.filter(x => z ? x[1] > 0 : x[1] < 0); return L.length && L[Math.floor(r() * Math.min(12, L.length))]; }; for (const x of [nimm(E.gut >= E.mies), nimm(E.gut < E.mies), nimm(E.gut >= E.mies)]) if (x && !E.stimmen.some(s => s.i === x[0])) E.stimmen.push({ i: x[0], w: x[2], gut: x[1] > 0 }); }
+  return E;
+}
+// Ein Vorwurf steht im Raum. schwer 0..1, heuchelei: passt es zum Kernthema der Partei?
+export function vorwurf(S, id, schwer, { heuchelei = 0, abwehr = 1, reich = .7, r = Math.random } = {}) {
+  const M = menschen(S), D = S.dyn, pi = S.parties.findIndex(p => p.id === id), E = { stimmen: [], sum: 0 }, best = [];
+  for (let i = 0; i < N; i++) { const m = M[i], o = i * D.P + pi, e = reich * (.4 + .7 * m.i) * (.6 + r() * .8), treu = D.bind[i] === pi ? D.fest[i] : 0, x = -34 * schwer * (1 + heuchelei * .5) * e * (1 - .75 * treu) * (.55 + m.k * .7) * abwehr; D.kurz[o] = r1(clamp(D.kurz[o] + x * .55, -100, 100)); D.lang[o] = r1(clamp(D.lang[o] + x * .45, -100, 100)); E.sum += x * m.n; best.push([i, x, treu > .5 ? 'treu' : heuchelei ? 'heuchelei' : 'skandal']); }
+  best.sort((a, b) => a[1] - b[1]); const t = best.find(x => x[2] === 'treu'); for (const x of [best[Math.floor(r() * 25)], t]) if (x) E.stimmen.push({ i: x[0], w: x[2], gut: x[2] === 'treu' }); return E;
+}
+export function geste(S, id, wert, { l, g, halt = .3, w = 'geste', reich = .6, r = Math.random } = {}) { // Handlung ohne Thema, zum Beispiel ein Besuch oder eine Entschuldigung
+  const M = menschen(S), D = S.dyn, pi = S.parties.findIndex(p => p.id === id), E = { stimmen: [], sum: 0 }, L = [];
+  for (let i = 0; i < N; i++) { const m = M[i]; if (l && m.l !== l || g && m.g !== g) continue; const o = i * D.P + pi, x = wert * reich * (.6 + r() * .8) * (wert > 0 ? 1.25 - .6 * m.k : .6 + .8 * m.k); D.kurz[o] = r1(clamp(D.kurz[o] + x * (1 - halt), -100, 100)); D.lang[o] = r1(clamp(D.lang[o] + x * halt, -100, 100)); D.kennt[o] = r1(Math.min(99, D.kennt[o] + Math.abs(wert) * reich * .25 * (1 - D.kennt[o] / 100))); E.sum += x * m.n; L.push(i); }
+  if (L.length) E.stimmen.push({ i: L[Math.floor(r() * L.length)], w, gut: wert > 0 }); return E;
+}
+// Eine Woche vergeht: Eindrücke verblassen, Menschen reden miteinander, Bindungen wachsen oder lösen sich
+export function alltag(S, r) {
+  const M = menschen(S), D = S.dyn, P = D.P, att = vorbereiten(S), u = new Float64Array(P);
+  for (let i = 0; i < N; i++) {
+    const m = M[i], j = Math.floor(i / JE_LAND) * JE_LAND + Math.floor(r() * JE_LAND), mj = M[j], f = .05 * mj.i * (mj.g === m.g ? 1.5 : 1);
+    for (let p = 0; p < P; p++) { const o = i * P + p, oj = j * P + p, bk = S.parties[p].grund || 12; D.kurz[o] = r1(D.kurz[o] * .6); D.lang[o] = r1(D.lang[o] * .985 + (D.lang[oj] - D.lang[o]) * f); D.kennt[o] = r1(D.kennt[o] + (D.kennt[o] > bk ? (bk - D.kennt[o]) * .012 : (bk - D.kennt[o]) * .03)); }
+    if ((i + S.woche) % 4 === 0) { nutzen(S, m, i, u, att); let b = 0; for (let p = 1; p < P; p++) if (u[p] > u[b]) b = p; const alt = D.bind[i]; if (b === alt) D.fest[i] = r1(Math.min(.9, D.fest[i] + .02 * (1 - m.k)) * 100) / 100; else { D.fest[i] = Math.round((D.fest[i] - .035 - .03 * m.k) * 100) / 100; if (D.fest[i] <= .02) { D.bind[i] = b; D.fest[i] = .08; } } }
+  }
+  aufraeumen(S);
+}
+
+// ---------- Stimmen aus dem Volk ----------
+const SAGT = {
+  einig: ['Bei „{t}“ sprechen die mir aus der Seele.', 'Genau das fehlt beim Thema {t}.', 'Endlich redet mal jemand vernünftig über {t}.', 'Das würde bei uns wirklich etwas ändern.'],
+  zweifel: ['Klingt richtig. Aber kriegen die das auch hin?', 'Beim Thema {t} traue ich denen noch nicht viel zu.', 'Gute Idee, aber wer soll das machen?'],
+  dagegen: ['Das ist bei „{t}“ genau der falsche Weg.', 'Damit können die mich nicht holen.', 'Das geht an meinem Alltag vorbei.', 'So nicht. Das bezahlen am Ende wir.'],
+  egal: ['Hab ich gesehen. Ist mir aber nicht so wichtig.', 'Es gibt gerade Dringenderes.'],
+  nah: ['Man merkt, dass die mal zugehört haben.', 'Die reden wenigstens wie normale Leute.'],
+  versprechen: ['Versprechen kann man viel.', 'Und das soll ich glauben?', 'Das haben schon ganz andere versprochen.'],
+  laut: ['Geht das auch ohne Geschrei?', 'Mir ist das zu dick aufgetragen.'],
+  recht: ['Mit der Kritik haben sie recht.', 'Gut, dass das mal jemand anspricht.'],
+  fies: ['Persönliche Angriffe brauche ich nicht.', 'Statt zu schimpfen, sollen sie sagen, was sie selbst tun.', 'Das war unter der Gürtellinie.'],
+  skandal: ['Für unsereins würde das Folgen haben.', 'Das Vertrauen ist erst mal weg.', 'Ich will wissen, was da wirklich war.'], heuchelei: ['Wasser predigen und Wein trinken.', 'Ausgerechnet die!'],
+  treu: ['Fehler machen alle. Ich bleibe dabei.', 'Das wird doch wieder nur aufgeblasen.'], geste: ['Dass die sich hier blicken lassen, rechne ich ihnen an.', 'Zuhören ist schon mal ein Anfang.'],
+  sorry: ['Wer einen Fehler zugibt, hat Respekt verdient.', 'Entschuldigung angenommen. Aber nur einmal.'], kalt: ['Dazu hätte ich mehr erwartet.', 'Die ducken sich weg.'], show: ['Die sind doch nur für die Kameras da.', 'Kaum ist Wahlkampf, stehen sie in Gummistiefeln da.'], streit: ['Die sollen erst mal bei sich aufräumen.', 'Wenn die sich selbst nicht einig sind …'],
+};
+export function stimme(S, s, t) { const m = wer(S, s.i), A = SAGT[s.w] || SAGT.egal; return { name: m.name, al: m.al, um: m.um, l: m.l, gut: s.gut, text: A[(s.i + S.woche) % A.length].replace('{t}', t ? TOPICS[t].name : 'Politik') }; }
+export function gruppenbild(S, g, id) { // Was eine eigene Umfrage über eine Gruppe verrät
+  const M = menschen(S), D = S.dyn, pi = S.parties.findIndex(p => p.id === id), p = S.parties[pi], T = TK.map(() => 0), X = TK.map(() => 0); let n = 0, kn = 0, mg = 0;
+  for (let i = 0; i < N; i++) if (M[i].g === g) { const w = M[i].n; n += w; TK.forEach((_, t) => { T[t] += M[i].s[t] * w; X[t] += M[i].x[t] * w; }); kn += D.kennt[i * D.P + pi] * w; mg += D.lang[i * D.P + pi] * w; }
+  const th = TK.map((t, k) => ({ t, w: r1(T[k] / n), x: r1(X[k] / n) })).sort((a, b) => b.w - a.w).slice(0, 4), kenn = Math.round(kn / n), nah = th.reduce((a, x) => a + Math.abs(x.x - p.pos[x.t]), 0) / 4, ko = th.reduce((a, x) => a + p.komp[x.t], 0) / 4;
+  return { g, th, kennt: kenn, meinung: r1(mg / n), grund: kenn < 35 ? 'kennt' : nah > 1.35 ? 'fern' : ko < 46 ? 'komp' : p.glaub < 45 ? 'glaub' : 'gut' };
+}

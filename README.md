@@ -1,19 +1,24 @@
 # Politivo
 
-Politik-Strategiespiel fürs Handy, allein gegen KI oder mit bis zu acht Leuten: Kampagnen bauen, Streiche spielen, Deals schließen und brechen, Mini-Spiele gewinnen, regieren.
+Politik-Strategiespiel fürs Handy, allein gegen KI oder mit bis zu acht Leuten. Ihr führt eine Partei durch Wahlkampf, Bundestag und Regierung. Die Zeit läuft Woche für Woche, und 800 simulierte Menschen reagieren auf alles, was ihr tut.
 
 ## Was wo liegt
 
 | Ordner | Inhalt |
 |---|---|
-| `src/data.js` | Parteien, Themen, Taktikkarten, Zentrale, Gesetze, Ereignisse. Hier lässt sich am leichtesten etwas ändern |
+| `src/data.js` | Parteien, Themen, Wählergruppen, Personal, Gesetze, Fragen im TV-Duell. Hier lässt sich am leichtesten etwas ändern |
+| `src/vorhaben.js` | alles, was eine Partei tun kann, mit Kosten und Dauer |
+| `src/volk.js` | die simulierte Bevölkerung: wer wie reagiert, woran sich Menschen erinnern, wen sie wählen |
+| `src/sprache.js` | versteht selbst geschriebene Aussagen: Thema, Richtung, Ton, Ziel |
+| `src/ereignisse.js` | Krisen, Vorwürfe, Proteste, Streit und wie Antworten wirken |
+| `src/engine.js` | Spielregeln, KI-Parteien, Wahlen, Koalitionen |
 | `src/karte.js` | Deutschlandkarte (nach „Germany“ von Victor Cazanave, CC BY 4.0) |
-| `src/spass.js` | Stärken, Aktionen vor Ort, Kampagnen-Baukasten, Mini-Spiele, Herausforderungen, Erklär-Show |
 | `src/ton.js` | Hintergrundlied, Wahlnacht-Musik und Geräusche |
 | `musik/hintergrund.m4a` | „Away“ von Patrick Patrikios (YouTube Audio Library). Steckt nur im fertigen Spiel, die Datei selbst liegt nicht im öffentlichen Ordner |
-| `src/engine.js` | Spielregeln und KI |
-| `src/monat.jsx`, `spiel.jsx`, `spiele.jsx`, `show.jsx`, `plakat.jsx`, `app.jsx`, `helfer.jsx`, `style.css` | Oberfläche, Mini-Spiele, Erklär-Show und Helfer Urni |
-| `src/net.js`, `host.js` | Lobby und Verbindung zwischen den Handys |
+| `src/zentrale.jsx`, `planen.jsx`, `blaetter.jsx`, `abend.jsx`, `rundgang.jsx`, `handbuch.jsx`, `app.jsx`, `helfer.jsx`, `style.css` | Oberfläche, Rundgang und Helfer Urni |
+| `src/bilder.js` | eigene Bilder für Parteien. Sie bleiben auf dem Gerät |
+| `src/net.js`, `host.js` | Lobby, Uhr und Verbindung zwischen den Handys |
+| `test/` | `sim.js` spielt ganze Partien durch, `spieler.js` vergleicht Spielertypen, `abgleich.mjs` prüft, ob alle Parteien gleich oft gewinnen |
 | `android/` | Android-App |
 | `ios/` | iPhone-App als Xcode-Projekt |
 | `update/` | fertiges, unterschriebenes Update |
@@ -41,4 +46,4 @@ Im selben WLAN läuft alles direkt über das Handy des Gastgebers. Übers Intern
 
 ## Zu den Parteien
 
-Die Positionen echter Parteien sind auf acht Themen vereinfacht, nach den Wahlprogrammen zur Bundestagswahl 2025. Alle Startprogramme haben im Spiel dieselbe Zugkraft bei den Wählern. Ein Feinausgleich (`FEIN` in `src/engine.js`) sorgt dafür, dass in Testpartien jede Partei ungefähr gleich oft gewinnt.
+Die Positionen echter Parteien sind auf acht Themen vereinfacht, nach den Wahlprogrammen zur Bundestagswahl 2025. Alle Startprogramme haben im Spiel dieselbe Zugkraft bei den Wählern, und für alle gelten dieselben Regeln. Wie echte Menschen zu echten Parteien stehen, kommt absichtlich nicht vor. Ein Feinausgleich (`FEIN` in `src/engine.js`) sorgt dafür, dass in Testpartien jede Partei ungefähr gleich oft gewinnt.

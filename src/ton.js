@@ -1,5 +1,5 @@
 // Politivo – Musik und Geräusche. Hintergrund ist ein Lied („Away“ von Patrick Patrikios), in der Wahlnacht und bei den Geräuschen wird alles live erzeugt.
-import { laden, sichern } from './host.js';
+import { laden, sichern } from './speicher.js';
 
 let ctx = null, aus = null, musikG, tonG, hall, echo, rausch, takt = null, schritt = 0, naechste = 0, stimmung = 'start', ziel = 'start';
 export const ton = { musik: true, geraeusche: true, ...(laden('politivo.ton') || {}) };
