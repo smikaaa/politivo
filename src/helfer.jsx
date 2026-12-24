@@ -13,11 +13,11 @@ export const Urni = ({ s = 64, rede }) => <svg class={cx('urni', rede && 'rede')
 // Kurze Hinweise beim ersten Mal: [Ziel auf dem Bildschirm, was Urni sagt]
 export const TOUR = {
   lobby: [['.pgitter,.eigene', 'Such dir eine Partei aus oder bau dir deine eigene. Unten kannst du den Parteien auch eigene Bilder geben.']],
-  einladen: [['.einladung', 'Schick deinen Freunden diesen Code. Im selben WLAN reicht der QR-Code, auch fürs iPhone.'], ['.showruf', 'Der Rundgang läuft auf allen Handys gleichzeitig. So lernt ihr das Spiel zusammen.']],
+  einladen: [['.einladung', 'Schick deinen Freunden diesen Code. Im selben WLAN reicht der QR-Code, auch fürs iPhone.'], ['.showruf', 'Der Rundgang läuft auf allen Geräten gleichzeitig. So lernt ihr das Spiel zusammen.']],
   verhandeln: [['.mehrheit', 'Ihr dürft eine Regierung bilden. Dafür braucht ihr 316 Sitze.'], ['.liste', 'Fragt Parteien, die eurem Programm nahe sind.'], ['.stapel', 'Ministerien und Zugeständnisse machen ein Ja wahrscheinlicher. Ihr habt drei Versuche.']],
   angebot: [['.angebot', 'Mitregieren bringt Einfluss und Ministerien. Läuft es schlecht im Land, trifft es aber auch euch.']],
-  kanzler: [['.staatk', 'Hier seht ihr eure Regierung. Steigt der Druck auf 100, zerbricht sie.'], ['.planenk', 'Unter „Politik“ findet ihr jetzt Gesetze, Sofortprogramme und Bürgerdialoge. Und euer großer Plan rückt näher.']],
-  opposition: [['.staatk', 'Das ist die Regierung. Je mehr Druck, desto eher gibt es Neuwahlen.'], ['.planenk', 'Unter „Politik“ findet ihr Anfragen, Debatten und das Misstrauensvotum.']],
+  kanzler: [['.ueberk', 'Unter Überblick seht ihr eure Regierung. Steigt der Druck auf 100, zerbricht sie.'], ['.planenk', 'Unter Handeln steht jetzt „Regieren“: Gesetze, Gipfel, Sofortprogramme. Und euer großer Plan rückt näher.']],
+  opposition: [['.ueberk', 'Unter Überblick seht ihr die Regierung. Je mehr Druck, desto eher gibt es Neuwahlen.'], ['.planenk', 'Unter Handeln steht jetzt „Opposition“: Anfragen, Debatten und das Misstrauensvotum.']],
 };
 
 // Text erscheint Buchstabe für Buchstabe, dazu piepst Urni

@@ -195,8 +195,8 @@ export const LAENGEN = {
 // ki: wie oft und wie gründlich KI-Parteien planen, streu: wie sehr sie danebenliegen, geld: ihre Einnahmen
 // zug: wie viele Vorhaben eine KI-Partei pro Woche anstoßen darf. feind: wie oft euch Gegner das Leben schwer machen
 export const STUFEN = {
-  leicht: { name: 'Leicht', ki: .36, zug: 1, streu: 1.3, geld: .75, eig: 1.2, feind: .5, info: 'Zum Reinkommen. Die anderen machen viele Fehler.' }, normal: { name: 'Normal', ki: .6, zug: 1, streu: .75, geld: .95, eig: 1.05, feind: 1, info: 'Die anderen planen mit. Fehler kosten euch Stimmen.' },
-  schwer: { name: 'Schwer', ki: .92, zug: 1.3, streu: .35, geld: 1.2, eig: .95, feind: 1.5, info: 'Starke Gegner, viel Gegenwind, wenig Geld.' }, hart: { name: 'Hart', ki: 1, zug: 1.9, streu: .15, geld: 1.5, eig: .85, feind: 2.1, info: 'Alle nehmen euch ins Visier, sobald ihr wachst.' } };
+  leicht: { name: 'Leicht', ki: .36, zug: 1, streu: 1.3, geld: .75, eig: 1.2, feind: .5, info: 'Zum Reinkommen. Die anderen machen viele Fehler.' }, normal: { name: 'Normal', ki: .53, zug: 1, streu: .75, geld: .95, eig: 1.05, feind: 1, info: 'Die anderen planen mit. Fehler kosten euch Stimmen.' },
+  schwer: { name: 'Schwer', ki: .82, zug: 1.12, streu: .35, geld: 1.2, eig: .95, feind: 1.5, info: 'Starke Gegner, viel Gegenwind, wenig Geld.' }, hart: { name: 'Hart', ki: 1, zug: 1.5, streu: .15, geld: 1.5, eig: .85, feind: 2.1, info: 'Alle nehmen euch ins Visier, sobald ihr wachst.' } };
 export const STARTS = { klein: ['Kleine Partei', 'etwa 4 Prozent'], gleich: ['Alle gleich', 'gleiche Ausgangslage'] };
 export const SZENEN = {
   keller: { name: 'Bei null anfangen', desc: 'Unter einem Prozent, kaum Geld, kein Büro.', ico: 'keller' },

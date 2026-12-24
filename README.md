@@ -1,6 +1,6 @@
 # Politivo
 
-Politik-Strategiespiel fürs Handy, allein gegen KI oder mit bis zu acht Leuten. Ihr führt eine Partei durch Wahlkampf, Bundestag und Regierung. Die Zeit läuft Woche für Woche, und 800 simulierte Menschen reagieren auf alles, was ihr tut.
+Politik-Strategiespiel für Handy und PC, allein gegen KI oder mit bis zu acht Leuten. Ihr führt eine Partei durch Wahlkampf, Bundestag und Regierung. Die Zeit läuft Woche für Woche, und 800 simulierte Menschen reagieren auf alles, was ihr tut.
 
 ## Was wo liegt
 
@@ -10,18 +10,22 @@ Politik-Strategiespiel fürs Handy, allein gegen KI oder mit bis zu acht Leuten.
 | `src/vorhaben.js` | alles, was eine Partei tun kann, mit Kosten und Dauer |
 | `src/volk.js` | die simulierte Bevölkerung: wer wie reagiert, woran sich Menschen erinnern, wen sie wählen |
 | `src/sprache.js` | versteht selbst geschriebene Aussagen: Thema, Richtung, Ton, Ziel |
+| `src/logik.js` | rote Linien: was für welchen Menschen gar nicht geht. An jedem Ende eines Themas gleich viele |
+| `src/welt.js` | Stimmung im Land, bekannte Köpfe, Abwerben, Berater und die neuen Vorhaben |
+| `src/idee.js` | macht aus einer eingetippten Idee ein Vorhaben oder eine eigene Aktion |
 | `src/ereignisse.js` | Krisen, Vorwürfe, Proteste, Streit und wie Antworten wirken |
 | `src/engine.js` | Spielregeln, KI-Parteien, Wahlen, Koalitionen |
 | `src/staat.js` | Ministerpräsidenten, Verfassungsschutz, große Pläne und Regime |
 | `src/karte.js`, `karten.jsx` | Deutschlandkarte mit 299 Wahlkreisen. © Die Bundeswahlleiterin, Statistisches Bundesamt, Wiesbaden 2024, Wahlkreiskarte für die Wahl zum 21. Deutschen Bundestag. Grundlage der Geoinformationen © Geobasis-DE / BKG 2024. [Datenlizenz Deutschland Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0), Umrisse vereinfacht |
 | `src/ton.js` | Hintergrundlied, Wahlnacht-Musik und Geräusche |
 | `musik/hintergrund.m4a` | „Away“ von Patrick Patrikios (YouTube Audio Library). Steckt nur im fertigen Spiel, die Datei selbst liegt nicht im öffentlichen Ordner |
-| `src/zentrale.jsx`, `planen.jsx`, `blaetter.jsx`, `abend.jsx`, `rundgang.jsx`, `handbuch.jsx`, `app.jsx`, `helfer.jsx`, `style.css` | Oberfläche, Rundgang und Helfer Urni |
+| `src/zentrale.jsx`, `planen.jsx`, `seiten.jsx`, `blaetter.jsx`, `abend.jsx`, `rundgang.jsx`, `handbuch.jsx`, `app.jsx`, `helfer.jsx`, `style.css` | Oberfläche, Rundgang und Helfer Urni |
 | `src/bilder.js` | eigene Bilder für Parteien. Sie bleiben auf dem Gerät |
 | `src/net.js`, `host.js` | Lobby, Uhr und Verbindung zwischen den Handys |
 | `test/` | `sim.js` spielt ganze Partien durch, `spieler.js` vergleicht Spielertypen, `abgleich.mjs` prüft, ob alle Parteien gleich oft gewinnen, `plaene.mjs` prüft die großen Pläne |
 | `android/` | Android-App |
 | `ios/` | iPhone-App als Xcode-Projekt |
+| `windows/` | Windows-Programm in Go. `npm run pc` baut `Politivo.exe` |
 | `update/` | fertiges, unterschriebenes Update |
 | `schluessel/`, `android/politivo.keystore` | geheime Schlüssel. Nie veröffentlichen, nie verlieren: Ohne sie gibt es keine Updates mehr |
 
@@ -35,7 +39,7 @@ Die Adresse des Ordners steht in `package.json` bei `updateAdresse`. In der App 
 
 Ohne Netz geht es auch: `politivo.update` aufs Handy schicken und in der App „Update aus Datei“ wählen. Wer einer Lobby mit neuerer Version beitritt, bekommt sie vom Gastgeber.
 
-Eine neue APK braucht es nur, wenn sich etwas in `android/` ändert: `npm run apk`.
+Eine neue APK braucht es nur, wenn sich etwas in `android/` ändert: `npm run apk`. Dasselbe gilt für `Politivo.exe` und den Ordner `windows/`: `npm run pc`. Das Programm holt sich neue Spielversionen über dieselbe Adresse und prüft dieselbe Unterschrift.
 
 ## iPhone
 

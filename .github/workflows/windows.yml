@@ -1,0 +1,40 @@
+# Baut das Windows-Programm auf einem echten Windows von GitHub und prüft, ob es startet und das Spiel im Fenster läuft.
+# Start: Reiter "Actions" > "Windows-Programm" > "Run workflow".
+name: Windows-Programm
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Programm starten
+        shell: pwsh
+        run: |
+          Start-Process .\Politivo.exe
+          Start-Sleep -Seconds 25
+          Get-Process | Where-Object { $_.ProcessName -match 'Politivo|msedgewebview2|msedge' } | Format-Table ProcessName, Id, MainWindowTitle
+          if (-not (Get-Process Politivo -ErrorAction SilentlyContinue)) { throw 'Programm ist wieder zu' }
+      - name: Eigenes Fenster ist da
+        shell: pwsh
+        run: |
+          if ((Get-Process Politivo).MainWindowTitle -ne 'Politivo') { throw 'kein eigenes Fenster' }
+      - name: Spiel läuft im Fenster
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse $env:APPDATA\Politivo -Depth 2 | Select-Object FullName, Length
+          if (-not (Test-Path "$env:APPDATA\Politivo\stand\politivo.token")) { throw 'Spiel hat sich nicht gemeldet' }
+      - name: Bild vom Fenster
+        if: always()
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $i.Save("$pwd\fenster.png")
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: Fenster, path: fenster.png }

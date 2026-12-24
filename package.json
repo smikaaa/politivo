@@ -1,15 +1,16 @@
 {
   "name": "politivo",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
-  "description": "Politik-Strategiespiel fürs Handy",
-  "build": 6,
+  "description": "Politik-Strategiespiel für Handy und PC",
+  "build": 7,
   "updateAdresse": "https://raw.githubusercontent.com/smikaaa/politivo/main/update/",
   "scripts": {
     "build": "node build.mjs",
     "test": "node test/sim.js 300 7 && node test/spieler.js",
-    "apk": "node build.mjs && android/build-apk.sh"
+    "apk": "node build.mjs && android/build-apk.sh",
+    "pc": "node build.mjs && windows/bau.sh"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",

@@ -7,9 +7,10 @@ import { TOPIC_KEYS as TK } from './data.js';
 import { krisenOptionen } from './ereignisse.js';
 import { sicht } from './host.js';
 import { Zentrale } from './zentrale.jsx';
-import { Ico, cx } from './teile.jsx';
+import { Ico, Zeile, Blatt, cx } from './teile.jsx';
 import { Urni, Sprich } from './helfer.jsx';
 import { sfx } from './ton.js';
+import { laden, sichern } from './speicher.js';
 
 function beispiel() {
   const S = E.createLobby({ laenge: 'normal', stufe: 'normal', start: 'klein', zahl: 7 }, 'DEMO'); S.rng = 4711;
@@ -19,48 +20,92 @@ function beispiel() {
   const x = me.post.find(p => p.E?.stimmen?.length > 1 && p.E.gut > p.E.mies) || me.post.find(p => p.E?.stimmen?.length) || me.post.at(-1), ev = { id: 'demo', art: 'krise', t: 'klima', l: 'nw', not: 1, titel: 'Hochwasser in Nordrhein-Westfalen', text: 'Orte sind abgeschnitten, Helfer sind im Dauereinsatz.', bis: S.woche + 1 }; ev.opts = krisenOptionen(S, me, ev);
   const gegner = [...S.parties].sort((a, b) => b.poll - a.poll)[0].id; return { S, V: sicht(S, 'p1'), x, ev, gegner };
 }
-// [Kapitel, Ziel auf dem Bildschirm, was dabei geöffnet ist, was Urni sagt]
-const schritte = D => [
-  ['Start', '.ichz', [], 'Das seid ihr. Links eure Umfrage, rechts eure Kasse. Ihr fangt klein an. Am Ende gewinnt, wer den meisten Einfluss im Land hat.'],
-  ['Start', '.uhrz', [], 'Hier läuft die Zeit, Woche für Woche bis zur Wahl. Links haltet ihr sie an, mit den Strichen ändert ihr das Tempo.'],
-  ['Überblick', '.umfz', [], 'So stehen alle Parteien gerade. Tippt drauf für die ganze Umfrage.'],
-  ['Überblick', '.blatt .liste', [{ k: 'umfrage' }], 'Von hier kommt ihr zu jeder anderen Partei.'],
-  ['Überblick', '.themz', [], 'Darüber redet das Land. Je mehr über euer bestes Thema geredet wird, desto leichter gewinnt ihr Stimmen.'],
-  ['Überblick', '.nz', [], 'Hier steht die neueste Nachricht. Tippt drauf, dann seht ihr alle und auch eure eigenen Ergebnisse.'],
-  ['Überblick', '.feld', [], 'Die Karte zeigt, wer wo vorn liegt. Rote Zahlen sind die Wochen bis zur Landtagswahl.'],
-  ['Überblick', '.ebenen', [], 'Damit schaltet ihr um: wer vorn liegt, wo ihr stark seid und wer welches Land regiert.'],
-  ['Überblick', '.blatt .lage3', [{ k: 'land', l: 'nw' }], 'Tippt ein Land an. Jedes hat eine eigene Umfrage, eigene Aktive und Stimmen im Bundesrat.'],
-  ['Überblick', '.blatt .lkfeld', [{ k: 'land', l: 'nw' }], 'Oben seht ihr die Wahlkreise. Darunter steht, wer das Land regiert. Das könnt ihr mit eigenen Leuten werden.'],
-  ['Planen', '.planenk', [], 'Der wichtigste Knopf. Hier plant ihr alles, was eure Partei tut.'],
-  ['Planen', '.katw', [{ k: 'planen', kat: 'medien' }], 'Sechs Bereiche. Die Tricks ganz rechts wirken stark, können aber auffliegen.'],
-  ['Planen', '.blatt .liste', [{ k: 'planen', kat: 'medien' }], 'Jedes Vorhaben braucht Geld und ein paar Wochen, und es belegt einen Platz in eurem Team.'],
-  ['Planen', '.felder', [{ k: 'planen' }, { k: 'vorhaben', v: 'presse', vor: { t: 'wohnen' } }], 'Ihr legt selbst fest, worum es geht und wie ihr auftretet. Auch die eigenen Worte könnt ihr schreiben.'],
-  ['Planen', '.prognose', [{ k: 'planen' }, { k: 'vorhaben', v: 'presse', vor: { t: 'wohnen' } }], 'So schätzt euer Team, wie es ankommt. Grün ist Zustimmung, Rot ist Ablehnung. Darunter steht, bei wem.'],
-  ['Planen', '.gehoert', [{ k: 'planen' }, { k: 'vorhaben', v: 'presse', sub: 'text', fest: { text: 'Wir bauen 400.000 Wohnungen im Jahr und begrenzen die Mieten.' } }], 'Schreibt ihr selbst, sage ich euch vorher, was die Leute heraushören.'],
-  ['Planen', '.redek', [{ k: 'planen', kat: 'ort' }, { k: 'vorhaben', v: 'rede', vor: { t: 'wohnen' } }], 'Reden bewegen am meisten. Sucht drei Bausteine aus oder schreibt sie selbst. Danach seht ihr Satz für Satz, wie die Leute reagieren.'],
-  ['Planen', '.laufz', [], 'Das läuft gerade. Die kleine Zahl sind die Wochen, die es noch dauert. Ein Plus ist ein freier Platz.'],
-  ['Was passiert', '.blatt .wege', [{ k: 'ereignis', id: 'demo', ev: D.ev }], 'Manchmal passiert etwas im Land oder in eurer Partei. Dann müsst ihr antworten. Es gibt nicht die eine richtige Antwort.'],
-  ['Was passiert', '.blatt .stimmenl', [{ k: 'ergebnis', x: D.x }], 'So kam es an. Im Spiel leben 800 simulierte Menschen, und jeder reagiert für sich. Ein paar davon sagen euch hier ihre Meinung.'],
-  ['Eure Partei', '.blatt .wirz', [{ k: 'partei' }], 'Tippt oben auf euer Zeichen. Glaubt man euch? Haltet ihr zusammen? Hat eure Spitze noch Kraft? Fällt einer der drei Werte tief, gibt es Ärger.'],
-  ['Eure Partei', '.blatt .lagerk', [{ k: 'partei' }], 'Links eure treuen Fans, rechts Leute, die euch schaden wollen. Wer mit Wut arbeitet, bekommt von beiden mehr.'],
-  ['Eure Partei', '.blatt .liste', [{ k: 'partei' }], 'Hier stellt ihr Personal ein und seht euer Programm. Ganz oben sucht ihr euch einen großen Plan aus, der das ganze Land verändert.'],
-  ['Eure Partei', '.blatt .lage3', [{ k: 'partei' }, { k: 'finanzen' }], 'Geld kommt und geht jede Woche. Spart genug an, denn die letzten sechs Wochen vor der Wahl sind die teuersten.'],
-  ['Die anderen', '.blatt .kacheln', [{ k: 'umfrage' }, { k: 'rivale', id: D.gegner }], 'Andere Parteien könnt ihr beobachten, kritisieren oder mit Belegen unter Druck setzen. Beleidigungen fallen auf euch zurück.'],
-  ['Die anderen', '.blatt .liste', [{ k: 'umfrage' }, { k: 'rivale', id: D.gegner }], 'Und ihr könnt verhandeln. Wer sein Wort bricht, verliert viel Glaubwürdigkeit.'],
-  ['Der Staat', '.staatk', [], 'Das ist die Regierung. Der Balken zeigt den Druck auf sie. Ist er voll, gibt es Neuwahlen.'],
-  ['Der Staat', '.blatt .regkarte', [{ k: 'staat' }], 'Regiert ihr mit, macht ihr Gesetze und tragt die Verantwortung. In der Opposition setzt ihr die Regierung unter Druck.'],
-  ['Der Staat', '.blatt .vsk', [{ k: 'staat' }, { k: 'schutz' }], 'Der Verfassungsschutz achtet darauf, ob eine Partei die Demokratie angreift. Meinungen allein zählen nie, und alle fangen bei null an.'],
-  ['Die Wahl', null, [], 'Drei Wochen vor der Wahl kommt das TV-Duell. Dann der Wahlabend, und danach verhandelt ihr, wer mit wem regiert.'],
-  ['Die Wahl', '.urnik', [], 'Wenn ihr nicht weiterwisst, tippt mich an. Alles zum Nachlesen steht im Handbuch. Viel Erfolg!'],
+// Kapitel: [Name, Symbol, Schritte]. Ein Schritt: [Ziel auf dem Bildschirm, was dabei geöffnet ist, was Urni sagt]
+const HA = { k: 'planen' }, Z = kat => ({ k: 'ziel', kat }), V = (v, vor, x) => ({ k: 'vorhaben', v, vor, ...x }), RV = id => ({ k: 'rivale', id });
+const kapitel = D => [
+  ['Worum es geht', 'mission', [
+    ['.ichk', [], 'Das seid ihr. Die Zahl zeigt, wie viele euch heute wählen würden.'],
+    ['.geldk', [], 'Das ist eure Kasse. Fast alles, was ihr tut, kostet Geld.'],
+    ['.uhrz', [], 'Die Zeit läuft Woche für Woche bis zur Wahl. Hier haltet ihr sie an. Wie schnell sie läuft, stellt ihr im Menü ein.'],
+    ['.blatt .liste', [{ k: 'ueberblick' }, { k: 'rang' }], 'Am Ende gewinnt, wer den meisten Einfluss hat. Den gibt es für Wahlergebnisse, Länder, Ministerien, Gesetze und erreichte Ziele.'],
+    ['.jetzt', [], 'Hier steht immer genau eine Sache: das, was gerade am wichtigsten ist. Mehr müsst ihr nicht im Blick haben.']] ],
+  ['Überblick', 'raster', [
+    ['.ueberk', [], 'Alles zum Nachschauen findet ihr unter diesem Knopf.'],
+    ['.blatt .tafel', [{ k: 'ueberblick' }], 'Oben geht es um das Land, unten um euch. Unter jedem Namen steht schon das Wichtigste.'],
+    ['.blatt .liste', [{ k: 'ueberblick' }, { k: 'umfrage' }], 'Die Umfrage. Tippt eine Partei an, dann seht ihr, was ihr mit ihr machen könnt.'],
+    ['.blatt .liste', [{ k: 'ueberblick' }, { k: 'themen' }], 'Darüber redet das Land. Das kleine Zeichen rechts zeigt, wem man bei dem Thema am meisten zutraut.'],
+    ['.gk', [], 'Die Karte zeigt alle 299 Wahlkreise. Eine rote Zahl heißt: So viele Wochen sind es noch bis zur Landtagswahl.'],
+    ['.ebk', [], 'Damit wechselt ihr die Ansicht: wer vorn liegt, wo ihr stark seid, wer welches Land regiert.'],
+    ['.blatt .lkfeld', [{ k: 'land', l: 'nw' }], 'Tippt ein Land an und schaut hinein. Mit dem Knopf unten tut ihr etwas genau dort.']] ],
+  ['Handeln', 'planen', [
+    ['.planenk', [], 'Der wichtigste Knopf. Die Striche zeigen, wie viele Plätze in eurem Team belegt sind.'],
+    ['.blatt .ziele', [HA], 'Fragt euch zuerst: Was wollen wir erreichen? Dann tippt ihr auf das passende Feld.'],
+    ['.blatt .liste', [HA, Z('auftritt')], 'Was sich gerade lohnt, steht oben. Orange heißt: Das geht im Moment nicht, und daneben steht warum.'],
+    ['.felder', [HA, Z('auftritt'), V('presse', { t: 'wohnen' })], 'Ihr legt fest, worum es geht und wie ihr klingt. Alles ist schon sinnvoll ausgefüllt.'],
+    ['.prognose', [HA, Z('auftritt'), V('presse', { t: 'wohnen' })], 'Die Sterne sind eine Schätzung. Unter „Genauer“ seht ihr, wem es gefällt und wem nicht.'],
+    ['.blatt .laufz', [HA], 'Das läuft gerade. Die kleine Zahl sind die Wochen, die es noch dauert. Tippt etwas an, um es zu ändern oder abzubrechen.']] ],
+  ['Eigene Ideen', 'idee', [
+    ['.ideek', [HA], 'Ihr habt etwas anderes im Kopf? Schreibt es einfach auf.'],
+    ['.blatt .liste', [HA, { k: 'idee', text: 'Wir holen uns die Wähler der Konkurrenz beim Thema Wohnen' }], 'Ich suche dann das passende Vorhaben heraus und fülle es für euch aus.'],
+    ['.schaetz', [HA, { k: 'idee', text: 'Unsere Spitze arbeitet eine Schicht im Pflegeheim mit' }], 'Gibt es nichts Passendes, macht ihr eure eigene Aktion daraus. Je genauer die Idee, desto besser. Wiederholungen langweilen.'],
+    [null, [], 'Ehrlich gesagt verstehe ich nicht jeden Satz. Ich suche nach Orten, Themen, Gruppen und Parteien. Schreibt sie also dazu.']] ],
+  ['Reden', 'rede', [
+    ['.redek', [HA, Z('auftritt'), V('rede', { t: 'wohnen' })], 'Reden bewegen am meisten. Schnell geht es mit drei Bausteinen.'],
+    ['.blatt .worte', [HA, Z('auftritt'), V('rede', { t: 'wohnen' }, { sub: 'text', fest: { text: 'Neulich traf ich eine Pflegerin. Sie findet keine Wohnung. Wir bauen 400.000 im Jahr. Deshalb: Gebt uns eure Stimme!' } })], 'Selbst geschrieben wirkt eine gute Rede stärker. Erzählt etwas Echtes, werdet konkret und hört mit einer klaren Ansage auf.'],
+    ['.redeg', [HA, Z('auftritt'), V('rede', { t: 'wohnen' }, { sub: 'text', fest: { text: 'Neulich traf ich eine Pflegerin. Sie findet keine Wohnung. Wir bauen 400.000 im Jahr. Deshalb: Gebt uns eure Stimme!' } })], 'Ich zeige euch vorher, wie stark die Rede ist und was noch fehlt. Danach seht ihr live, wie die Leute auf jeden Satz reagieren.']] ],
+  ['Abwerben', 'wechsler', [
+    ['.blatt .liste', [HA, Z('wechsler')], 'Ihr seid besser als die anderen? Dann holt euch deren Wähler. Oder gleich ihre Leute.'],
+    ['.felder', [HA, Z('wechsler'), V('zielwerb', {})], 'Wähler wechseln, wenn ihr bei einem Thema mehr könnt und sie nicht mehr fest zu ihrer Partei stehen.'],
+    ['.grundl', [HA, Z('wechsler'), V('abwerben', {})], 'Bei Politikern seht ihr, was für einen Wechsel spricht und was dagegen. Wer kommt, bringt den Sitz im Bundestag mit.'],
+    ['.blatt .liste', [{ k: 'partei' }, { k: 'koepfe' }], 'Das sind eure eigenen Köpfe. Sie helfen jede Woche mit. Wer unzufrieden ist, wird von anderen angesprochen.'],
+    ['.blatt .tafel', [{ k: 'ueberblick' }, { k: 'wanderung' }], 'Unter Wanderung seht ihr, von wem Wähler zu euch kommen und an wen ihr welche verliert.']] ],
+  ['Wenn etwas passiert', 'ev_krise', [
+    ['.blatt .wege', [{ k: 'ereignis', id: 'demo', ev: D.ev }], 'Manchmal müsst ihr sofort antworten. Es gibt nicht die eine richtige Antwort, und Fehler gehören dazu.'],
+    ['.raete', [{ k: 'ereignis', id: 'demo', ev: D.ev, rat: 1 }], 'Fragt euer Team. Lena achtet auf Zahlen, Omar auf das Gewissen, Ruth will kämpfen. Recht hat mal die eine, mal der andere.'],
+    ['.selbst2', [{ k: 'ereignis', id: 'demo', ev: D.ev }], 'Oder ihr antwortet mit eigenen Worten. Überlegt gut, denn was ihr sagt, merken sich die Leute.'],
+    ['.blatt .stimmenl', [{ k: 'ergebnis', x: D.x }], 'So kam es an. Im Spiel leben 800 simulierte Menschen, und jeder reagiert für sich.']] ],
+  ['Stimmung und rote Linien', 'geist', [
+    ['.gkarte', [{ k: 'ueberblick' }, { k: 'stimmung' }], 'Sind viele enttäuscht, kippt die Stimmung. Dann finden radikale Parolen Zulauf, von links wie von rechts.'],
+    ['.blatt .tafel', [{ k: 'ueberblick' }, { k: 'stimmung' }], 'Ihr könnt dagegenhalten oder mitmachen. Radikale Töne bringen neue Anhänger und vertreiben Gemäßigte.'],
+    [null, [], 'Jeder Mensch hat eine rote Linie. Wer selbst eingewandert ist, lobt keine Partei, die gegen Zugewanderte hetzt. Wer sich ein Haus gebaut hat, lobt niemanden, der es enteignen will.'],
+    ['.blatt .liste', [{ k: 'ueberblick' }, { k: 'waehler' }], 'Auch Verbände und Prominente sagen ab, wenn ihr nicht zu ihnen passt. Hier seht ihr, wer euch wählt und wer euch ausschließt.']] ],
+  ['Eure Partei', 'partei', [
+    ['.blatt .wirz', [{ k: 'partei' }], 'Glaubt man euch? Haltet ihr zusammen? Hat eure Spitze noch Kraft? Fällt einer der drei Werte tief, gibt es Ärger.'],
+    ['.blatt .tafel', [{ k: 'partei' }], 'Von hier kommt ihr zu allem, was euch gehört: Köpfe, Geld, Personal, Programm und großer Plan.'],
+    ['.blatt .lage3', [{ k: 'partei' }, { k: 'finanzen' }], 'Geld kommt und geht jede Woche. Spart genug an, denn die letzten sechs Wochen vor der Wahl sind die teuersten.'],
+    ['.blatt .stabk', [{ k: 'partei' }, { k: 'personal' }], 'Mehr Personal heißt mehr Plätze, bessere Presse oder genauere Schätzungen. Es kostet aber jede Woche Lohn.'],
+    ['.blatt .themen', [{ k: 'partei' }, { k: 'programm' }], 'Euer Programm. Der Balken zeigt, wie viel man euch zutraut. Ändern könnt ihr es nur auf einem Parteitag.']] ],
+  ['Die anderen', 'gegner', [
+    ['.blatt .tafel', [{ k: 'umfrage' }, RV(D.gegner)], 'Bei jeder Partei stehen vier schnelle Möglichkeiten. Unter „Weitere“ warten noch mehr.'],
+    ['.blatt .lage3', [{ k: 'umfrage' }, RV(D.gegner)], 'Hier seht ihr, wie gut ihr euch versteht und ob es bei denen gerade kracht. Dann lohnt sich das Abwerben besonders.'],
+    ['.blatt .liste', [{ k: 'umfrage' }, RV(D.gegner), { k: 'rvreden', id: D.gegner }], 'Ihr könnt Absprachen treffen. Wer sein Wort bricht, verliert viel Vertrauen.']] ],
+  ['Regierung und Bundestag', 'staat', [
+    ['.blatt .regkarte', [{ k: 'ueberblick' }, { k: 'staat' }], 'Das ist die Regierung. Der Balken zeigt den Druck auf sie. Ist er voll, gibt es Neuwahlen.'],
+    ['.blatt .tafel', [{ k: 'ueberblick' }, { k: 'staat' }], 'Hier findet ihr Gesetze, Bundesrat und Ministerien. Eine rote Zahl heißt: Eure Stimme fehlt noch.'],
+    ['.blatt .liste', [HA, Z('politik')], 'In der Opposition macht ihr Druck. Regiert ihr mit, stehen hier Gesetze, Gipfel und Sofortprogramme.'],
+    ['.blatt .vsk', [{ k: 'ueberblick' }, { k: 'schutz' }], 'Der Verfassungsschutz achtet darauf, ob eine Partei die Demokratie angreift. Meinungen allein zählen nie, und alle fangen bei null an.']] ],
+  ['Der große Plan', 'plan2', [
+    ['.blatt .liste', [{ k: 'plan' }], 'Mit einem großen Plan ändert ihr das ganze Land, vom Politikwechsel bis zum neuen Grundgesetz.'],
+    ['.blatt .schr', [{ k: 'plan', wahl: 'volk' }], 'Jeder Plan hat drei Schritte. Für alle Parteien ist er gleich schwer.']] ],
+  ['Riskante Wege', 'tricks', [
+    ['.blatt .liste', [HA, Z('tricks')], 'Hetzen, schummeln, bestechen: Das alles geht. Es wirkt schnell, aber es kann auffliegen.'],
+    [null, [], 'Je öfter ihr trickst, desto eher erwischt man euch. Dann verliert ihr Vertrauen, Leute und manchmal alles.']] ],
+  ['Die Wahl', 'wahl', [
+    [null, [], 'Drei Wochen vor der Wahl kommt das TV-Duell mit drei Fragen vor Millionen Zuschauern. Ruht eure Spitze vorher aus.'],
+    [null, [], 'Am Wahlabend füllt sich die Karte. Wer unter fünf Prozent bleibt, sitzt nicht im Bundestag.'],
+    [null, [], 'Danach wird verhandelt, wer mit wem regiert. Ministerien und Zugeständnisse machen ein Ja wahrscheinlicher. Dann geht es weiter bis zur nächsten Wahl.'],
+    ['.urnik', [], 'Wenn ihr nicht weiterwisst, tippt mich an. Dieses Kapitel und alle anderen findet ihr im Handbuch. Viel Erfolg!']] ],
 ];
+const flach = K => K.flatMap(([n, ico, L], k) => L.map(([z, auf, t], i) => ({ n, ico, k, i, von: L.length, z, auf, t })));
 export function Rundgang({ i, setI, leitet = true, ende, lobby }) {
-  const D = useMemo(beispiel, []), L = useMemo(() => schritte(D), [D]), n = Math.min(i, L.length - 1), [kap, ziel, auf, text] = L[n], [r, setR] = useState(null), box = useRef(), wurzel = useRef(), letzter = n === L.length - 1;
+  const D = useMemo(beispiel, []), K = useMemo(() => kapitel(D), [D]), L = useMemo(() => flach(K), [K]), n = Math.max(0, Math.min(i, L.length - 1)), { z: ziel, auf, t: text, n: kap } = L[n], [liste, setListe] = useState(leitet && i === 0 && !lobby && (laden('politivo.kapitel') || []).length > 0), [r, setR] = useState(null), box = useRef(), wurzel = useRef(), letzter = n === L.length - 1;
   const uhr = { an: false, pause: 'start', war: 5200, tempo: 9000, stufe: 1 }, probe = async (k, x) => E.probe(D.S, 'p1', k, x);
   useLayoutEffect(() => { // Lichtkegel folgt dem Ziel, auch wenn sich noch etwas bewegt
     let t, z = 0; const mess = () => { const W = wurzel.current; if (!W) return; const e = ziel && W.querySelector(ziel); if (!e) { setR(null); if (ziel && z++ < 30) t = setTimeout(mess, 60); return; } if (z === 0 || z === 6) { const sc = e.closest('.blattin'); if (sc) { const b = e.getBoundingClientRect(), s = sc.getBoundingClientRect(); if (b.top < s.top || b.bottom > s.bottom - 40) sc.scrollTop += b.top - s.top - 10; } } const a = W.getBoundingClientRect(), b = e.getBoundingClientRect(), y0 = Math.max(b.top - a.top - 7, 6), y1 = Math.min(b.bottom - a.top + 7, a.height - 6); setR({ x: Math.max(4, b.left - a.left - 7), y: y0, w: Math.min(a.width - 8, b.width + 14), h: Math.max(24, y1 - y0), H: a.height }); if (z++ < 14) t = setTimeout(mess, 60); }; mess(); addEventListener('resize', mess); return () => { clearTimeout(t); removeEventListener('resize', mess); };
   }, [n]);
-  useEffect(() => { box.current?.focus({ preventScroll: true }); }, [n]);
-  const vor = () => { if (!leitet) return; sfx.tipp(); letzter ? ende(true) : setI(n + 1); }, zur = () => { sfx.tab(); setI(Math.max(0, n - 1)); }, platz = r && (r.y > r.H - r.y - r.h), pos = !r ? { top: '34%' } : r.h > r.H * .55 ? { bottom: '12px' } : platz ? { bottom: Math.min(r.H - 210, Math.max(12, r.H - r.y + 12)) + 'px' } : { top: Math.min(r.H - 214, r.y + r.h + 12) + 'px' };
+  useEffect(() => { box.current?.focus({ preventScroll: true }); if (L[n].i === L[n].von - 1) { const g = laden('politivo.kapitel') || []; if (!g.includes(L[n].k)) sichern('politivo.kapitel', [...g, L[n].k]); } }, [n]);
+  const vor = () => { if (!leitet) return; sfx.tipp(); letzter ? ende(true) : setI(n + 1); }, zur = () => { sfx.tab(); setI(Math.max(0, n - 1)); }, platz = r && (r.y > r.H - r.y - r.h), pos = !r ? { top: '34%' } : r.h > r.H * .55 ? { bottom: '12px' } : platz ? { bottom: Math.min(r.H - 236, Math.max(12, r.H - r.y + 12)) + 'px' } : { top: Math.min(r.H - 238, r.y + r.h + 12) + 'px' };
   return <div class="rundgang" ref={wurzel}><div class="demo" aria-hidden="true"><Zentrale S={D.V} ich="p1" uhr={uhr} solo probe={probe} demo ab={() => {}} auf={auf} setAuf={() => {}} kopf={u => <header class="leiste spielkopf">{u}<span class="urnik"><Urni s={38} /></span><span class="rund"><Ico n="mehr" /></span></header>} /></div>
-    <div class="tour" onClick={vor}>{r ? <i class="loch" style={{ left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }} /> : <i class="dunkel" />}<div class="spruch" style={pos} role="dialog" aria-live="polite" tabIndex="-1" ref={box} onClick={e => e.stopPropagation()}><Urni s={56} rede key={n} /><div><small class="kapz">{kap}<span>{n + 1} von {L.length}</span></small><Sprich text={text} key={n} />{leitet ? <footer><button type="button" class="textknopf" onClick={() => ende(false)}>{lobby ? 'Beenden' : 'Schließen'}</button><span class="rk">{n > 0 && <button type="button" class="rund gross" aria-label="Zurück" onClick={zur}><Ico n="zurueck" s={20} w={2.4} /></button>}<button type="button" class="knopf klein" onClick={vor}>{letzter ? 'Fertig' : 'Weiter'}</button></span></footer> : <p class="leise warteg">Der Gastgeber blättert weiter.</p>}</div></div></div></div>;
+    <div class="tour" onClick={vor}>{r ? <i class="loch" style={{ left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }} /> : <i class="dunkel" />}<div class="spruch" style={pos} role="dialog" aria-live="polite" tabIndex="-1" ref={box} onClick={e => e.stopPropagation()}><Urni s={56} rede key={n} /><div><small class="kapz">{kap}<span>{L[n].i + 1} von {L[n].von}</span></small><Sprich text={text} key={n} />{leitet ? <footer><button type="button" class="textknopf" onClick={() => { sfx.tab(); setListe(true); }}>Kapitel</button><span class="rk">{n > 0 && <button type="button" class="rund gross" aria-label="Zurück" onClick={zur}><Ico n="zurueck" s={20} w={2.4} /></button>}<button type="button" class="knopf klein" onClick={vor}>{letzter ? 'Fertig' : 'Weiter'}</button></span></footer> : <p class="leise warteg">Der Gastgeber blättert weiter.</p>}<i class="fortb"><i style={{ width: 100 * (n + 1) / L.length + '%' }} /></i></div></div></div>
+    {liste && <Blatt titel="Rundgang" voll zu={() => setListe(false)} unten={<button type="button" class="knopf grau" onClick={() => ende(false)}>Rundgang beenden</button>}><p>Alles am Stück oder nur, was euch gerade interessiert.</p><div class="karte liste">{K.map(([t, ico, S1], k) => <Zeile key={t} pfeil klasse={L[n].k === k ? 'selbst' : ''} onClick={() => { sfx.an(); setListe(false); setI(L.findIndex(x => x.k === k)); }} links={<span class="ik"><Ico n={ico} /></span>} titel={t} rechts={(laden('politivo.kapitel') || []).includes(k) ? <span class="gut"><Ico n="ok" s={18} w={3} /></span> : <span class="wertr"><small>{S1.length}</small></span>} />)}</div></Blatt>}</div>;
 }

@@ -12,6 +12,7 @@ const r1 = x => Math.round(x * 10) / 10, hz = s => { let h = 2166136261; for (co
 // Alle Namen sind erfunden.
 const VOR = ['Marlene', 'Henning', 'Aylin', 'Torben', 'Cornelia', 'Falk', 'Janina', 'Ruben', 'Friederike', 'Arne', 'Selma', 'Volker', 'Miriam', 'Konrad', 'Yasmin', 'Ansgar', 'Dörte', 'Leander', 'Svenja', 'Gregor', 'Ilka', 'Malte', 'Rosalie', 'Bastian', 'Helga', 'Timur', 'Annegret', 'Jasper', 'Wiebke', 'Lorenz'];
 const NACH = ['Brandhoff', 'Dierksen', 'Feldkamp', 'Hollmann', 'Kolberg', 'Lüdersen', 'Marquart', 'Nolden', 'Overbeck', 'Reimerts', 'Sandkühler', 'Terhorst', 'Ulmerich', 'Vossberg', 'Wendlandt', 'Zeidler', 'Baumgarth', 'Cramme', 'Eichhorst', 'Falkner', 'Grunewaldt', 'Hartwigsen', 'Isenbeck', 'Jahnsen', 'Kaltenbach', 'Mohnfeldt', 'Osterkamp', 'Petershagen', 'Rautenberg', 'Sievering', 'Tannhof'];
+export const neuerName = x => { const z = hz(x); return VOR[z % VOR.length] + ' ' + NACH[(z >>> 9) % NACH.length]; };
 export const KAND = {
   nah: { name: 'Volksnah', ico: 'herz', plus: .1, pop: 4, kosten: 18, desc: 'Kennt im Land fast jeden.' },
   fach: { name: 'Erfahren', ico: 'schulung', plus: .055, pop: 10, kosten: 18, desc: 'Weniger Glanz, regiert später aber beliebter.' },
