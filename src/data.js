@@ -103,57 +103,82 @@ export const REAL = {
   tier:   P('Tierschutz', 'Partei Mensch Umwelt Tierschutz', '#0F8B8D', [1,2,1,2,3,1,3,1], ['klima','wohnen','sozial']),
 };
 
-// ---------- Fiktive Parteien ----------
-export const FIKTIV = {
-  blau:   P('BP', 'Blaupause', '#1C6DD0', [4,3,2,2,2,3,2,3], ['klima','steuern','eu']),
-  tisch:  P('RT', 'Runder Tisch', '#8A6D3B', [3,3,3,3,3,3,3,3], ['sozial','wohnen','sicherheit']),
-  soli:   P('SK', 'Solidarkraft', '#D7263D', [1,1,2,2,2,1,2,2], ['sozial','wohnen','steuern']),
-  wurzel: P('WZ', 'Wurzelwerk', '#3B8B4B', [2,2,1,2,2,2,3,2], ['klima','wohnen','verteidigung']),
-  frei:   P('FR', 'Freiraum', '#E0B400', [5,5,3,3,1,5,2,3], ['steuern','sicherheit','wohnen']),
-  anker:  P('AN', 'Ankerpartei', '#33415C', [4,3,4,4,5,4,4,5], ['sicherheit','verteidigung','migration']),
-  werk:   P('WB', 'Werkbank', '#B5541C', [3,2,4,3,3,3,3,3], ['sozial','klima','steuern']),
-  regio:  P('LK', 'Landkreis 401', '#6B8E23', [3,3,4,4,3,4,4,3], ['klima','eu','wohnen']),
-  morgen: P('MG', 'Morgen', '#8E3BB8', [2,2,1,1,1,2,1,2], ['eu','migration','klima']),
-  klar:   P('KT', 'Klartext', '#0E8C8C', [4,4,4,5,4,3,4,4], ['migration','steuern','sicherheit']),
-};
 export const EIGENE_FARBEN = ['#D7263D','#E46A1A','#E0B400','#6B8E23','#2E8B57','#0E8C8C','#1C6DD0','#5B3FA8','#B0307C','#6D4C41','#33415C','#17162B'];
 
 // ---------- Startvorteile ----------
 export const TRAITS = {
-  basis:   { name: 'Starke Basis', desc: 'Mehr Mitglieder, stärkere Infostände' },
-  medien:  { name: 'Medienprofis', desc: 'Talkshows und Social Media wirken stärker' },
+  basis:   { name: 'Starke Basis', desc: 'Mehr Mitglieder, stärkere Teams' },
+  medien:  { name: 'Medienprofis', desc: 'Alles, was bekannt macht, wirkt stärker' },
   finanz:  { name: 'Volle Kasse', desc: 'Mehr Geld, jeden Monat' },
   serioes: { name: 'Guter Ruf', desc: 'Mehr Vertrauen, Angriffe treffen halb' },
-  daten:   { name: 'Datenteam', desc: 'Gratis-Umfragen, drei Gruppen bekannt' },
+  daten:   { name: 'Datenteam', desc: 'Abteilung Daten gleich auf Stufe 1' },
 };
 
-// ---------- Aktionen ----------
-// need: Eingabe, die die App abfragt. wer: alle | bt (im Bundestag) | opp | reg | partner | kanzler
-export const ACTIONS = {
-  stand:   { cat: 'Straße', name: 'Infostände', ap: 1, cost: 8, need: 'gruppe', desc: 'Triff eine Wählergruppe direkt. Bindung, etwas Bekanntheit.', multi: true },
-  rally:   { cat: 'Straße', name: 'Kundgebung', ap: 2, cost: 45, need: 'gruppe', desc: 'Volle Plätze: viel Bindung, Bekanntheit und Einheit.' },
-  land:    { cat: 'Straße', name: 'Landtagswahl', ap: 1, cost: 20, desc: 'Besseres Ergebnis bei der nächsten Landtagswahl.', multi: true },
-  plakat:  { cat: 'Medien', name: 'Plakate', ap: 1, cost: 35, desc: 'Teuer, aber sicher: viel Bekanntheit.' },
-  social:  { cat: 'Medien', name: 'Social Media', ap: 1, cost: 15, need: 'thema', desc: 'Günstige Reichweite. Kann nach hinten losgehen.' },
-  talk:    { cat: 'Medien', name: 'Talkshow', ap: 1, cost: 0, need: 'thema', desc: 'Kostenlos. Gelingt öfter mit viel Vertrauen.' },
-  thema:   { cat: 'Medien', name: 'Thema pushen', ap: 1, cost: 25, need: 'thema', desc: 'Das ganze Land redet darüber.' },
-  umfrage: { cat: 'Partei', name: 'Umfrage', ap: 1, cost: 10, need: 'gruppeNeu', desc: 'Zeigt genau, was eine Gruppe will.' },
-  spenden: { cat: 'Partei', name: 'Spenden', ap: 1, cost: 0, need: 'spende', desc: 'Füllt die Kasse.' },
-  werben:  { cat: 'Partei', name: 'Mitglieder', ap: 1, cost: 8, desc: 'Mehr Mitglieder, mehr Einnahmen jeden Monat.' },
-  krise:   { cat: 'Partei', name: 'Krisenteam', ap: 1, cost: 10, desc: 'Mehr Vertrauen und Schutz vor Angriffen.' },
-  kurs:    { cat: 'Partei', name: 'Kurswechsel', ap: 1, cost: 0, need: 'kurs', desc: 'Kostet Vertrauen und Einheit.' },
-  parteitag:{ cat: 'Partei', name: 'Parteitag', ap: 2, cost: 30, need: 'kursOpt', desc: 'Schließt die Reihen. Ein Kurswechsel ist gratis dabei.' },
-  reden:   { cat: 'Rivalen', name: 'Gespräch', ap: 1, cost: 0, need: 'partei', desc: 'Besseres Verhältnis, hilft bei Koalitionen.', multi: true },
-  konter:  { cat: 'Rivalen', name: 'Angriff', ap: 1, cost: 12, need: 'partei', desc: 'Kostet den Gegner Vertrauen. Oder euch.' },
-  recherche:{ cat: 'Rivalen', name: 'Affäre suchen', ap: 1, cost: 20, need: 'partei', desc: 'Trifft hart, wenn ihr etwas findet.' },
-  gesetz:  { cat: 'Bundestag', name: 'Gesetz', ap: 1, cost: 0, need: 'gesetz', wer: 'bt', desc: 'Nächsten Monat stimmt der Bundestag ab.' },
-  anfrage: { cat: 'Bundestag', name: 'Ausschuss', ap: 1, cost: 0, wer: 'oppbt', desc: 'Regierung verliert Vertrauen, Neuwahldruck steigt.' },
-  demo:    { cat: 'Bundestag', name: 'Neuwahl-Demo', ap: 2, cost: 25, wer: 'opp', desc: 'Neuwahldruck steigt, vor allem bei Unzufriedenheit.' },
-  mv:      { cat: 'Bundestag', name: 'Misstrauen', ap: 2, cost: 0, wer: 'mv', desc: 'Mit Mehrheit übernehmt ihr das Kanzleramt.' },
-  dialog:  { cat: 'Regierung', name: 'Bürgerdialog', ap: 1, cost: 10, wer: 'reg', desc: 'Senkt den Neuwahldruck.' },
-  ressort: { cat: 'Regierung', name: 'Ministerium', ap: 1, cost: 0, need: 'ressort', wer: 'ressort', desc: 'Verbessert die Lage, kostet Staatsgeld.' , multi: true },
-  austritt:{ cat: 'Regierung', name: 'Koalition raus', ap: 0, cost: 0, wer: 'partner', desc: 'Ihr geht in die Opposition.' },
+// ---------- Aufträge für Teams ----------
+// Jedes Team bekommt pro Monat einen Auftrag. wo: Bundesland, partei, thema oder nichts
+export const AUFTRAG = {
+  wk:     { name: 'Wahlkampf', wo: 'land', desc: 'Präsenz aufbauen. Sind andere auch da, gewinnt der Stärkere.' },
+  buero:  { name: 'Büro bauen', wo: 'land', cost: 40, desc: 'Bleibt für immer und stärkt Teams vor Ort. Kostet 3 T€ Miete im Monat.' },
+  stoer:  { name: 'Stören', wo: 'land', desc: 'Senkt die Präsenz eines Gegners. Ist er selbst vor Ort, geht es oft schief.' },
+  akte:   { name: 'Ermitteln', wo: 'partei', desc: 'Sammelt Material über einen Gegner.' },
+  innen:  { name: 'Aufräumen', desc: 'Schwächt Akten, die andere über euch haben. Mehr Einheit.' },
+  demo:   { name: 'Neuwahl-Demo', wer: 'opp', cost: 25, desc: 'Mehr Neuwahldruck, vor allem wenn das Land unzufrieden ist.' },
+  mv:     { name: 'Misstrauensvotum', wer: 'mv', desc: 'Mit 316 Stimmen übernehmt ihr das Kanzleramt.' },
+  gesetz: { name: 'Eigenes Gesetz', wer: 'bt', wo: 'gesetz', desc: 'Nächsten Monat wird abgestimmt.' },
+  dialog: { name: 'Bürgerdialog', wer: 'reg', cost: 10, desc: 'Senkt den Neuwahldruck.' },
+  ressort:{ name: 'Sofortprogramm', wer: 'ressort', wo: 'ressort', desc: 'Verbessert die Lage aus einem eurer Ministerien.' },
 };
+export const VOLL = 20; // Aufpreis für ein Team mit voller Kraft (in Tausend Euro)
+
+// ---------- Taktikkarten ----------
+// typ: angriff, falle, plus. ziel: partei, land, gruppe, thema. n: wie oft im Stapel
+const T = (typ, name, cost, desc, ziel, n = 3, wer) => ({ typ, name, cost, desc, ziel, n, wer });
+export const TAKTIK = {
+  schlamm:   T('angriff', 'Schlammschlacht', 10, 'Gegner verliert 8 Vertrauen, ihr 3.', 'partei', 4),
+  entlarven: T('angriff', 'Entlarvt', 15, 'Kostet Vertrauen. Doppelt, wenn der Gegner gerade den Kurs gewechselt hat.', 'partei', 3),
+  abwerben:  T('angriff', 'Überläufer', 20, 'Klaut ein Achtel der Mitglieder.', 'partei', 3),
+  spender:   T('angriff', 'Spender abwerben', 10, 'Klaut bis zu 45 T€.', 'partei', 3),
+  leak:      T('angriff', 'Chat-Leak', 25, 'Gegner verliert 15 Einheit.', 'partei', 3),
+  shitstorm: T('angriff', 'Shitstorm', 15, 'Gegner verliert 11 Vertrauen. Kann euch selbst treffen.', 'partei', 3),
+  klage:     T('angriff', 'Einstweilige Verfügung', 20, 'Gegner hat nächsten Monat ein Team weniger.', 'partei', 3),
+  maulwurf:  T('angriff', 'Maulwurf', 15, 'Zeigt Hand und Mission des Gegners. Akte +1.', 'partei', 2),
+  kleben:    T('angriff', 'Plakate überkleben', 10, 'Halbiert die Präsenz des stärksten Gegners in einem Land.', 'land', 4),
+  dementi:   T('falle', 'Dementi', 10, 'Wehrt den nächsten Angriff ab.', null, 4),
+  gegen:     T('falle', 'Gegenschlag', 20, 'Der nächste Angriff trifft den Angreifer.', null, 3),
+  anwalt:    T('falle', 'Staranwalt', 15, 'Die nächste Akte gegen euch wirkt nur halb.', null, 3),
+  viral:     T('plus', 'Viraler Clip', 10, 'Bekanntheit +10.', null, 4),
+  prime:     T('plus', 'Primetime', 30, 'Bekanntheit +8, Vertrauen +5.', null, 3),
+  konzert:   T('plus', 'Promi-Konzert', 25, 'Präsenz +3 in einem Land.', 'land', 3),
+  bus:       T('plus', 'Bustour', 20, 'Präsenz +1 in einem Land und allen Nachbarn.', 'land', 4),
+  blitz:     T('plus', 'Blitzbüro', 25, 'Sofort ein Büro, ohne Team.', 'land', 3),
+  extra:     T('plus', 'Überstunden', 0, 'Zwei Teams mehr in diesem Monat. Einheit −7.', null, 4),
+  crowd:     T('plus', 'Crowdfunding', 0, 'Rund 40 T€ und neue Mitglieder.', null, 4),
+  gross:     T('plus', 'Großspender', 0, '95 T€. Fliegt es auf, kostet es 11 Vertrauen.', null, 3),
+  verspr:    T('plus', 'Wahlversprechen', 10, 'Eine Wählergruppe steht fest zu euch.', 'gruppe', 3),
+  kapern:    T('plus', 'Thema kapern', 15, 'Ein Thema wird für alle wichtig.', 'thema', 3),
+  partei:    T('plus', 'Parteitag', 20, 'Einheit +18, Vertrauen +3.', null, 3),
+  boykott:   T('plus', 'Boykott', 10, 'In einem Land zählt diesen Monat kein Wahlkampf.', 'land', 2),
+  allianz:   T('plus', 'Geheime Absprache', 10, 'Ihr kämpft diesen Monat nicht gegeneinander. Verhältnis steigt.', 'partei', 3),
+  nachschub: T('plus', 'Krisensitzung', 0, 'Nächsten Monat drei Karten mehr.', null, 2),
+  endspurt:  T('plus', 'Endspurt', 30, 'Präsenz +0,7 in allen Ländern.', null, 3),
+  strasse:   T('plus', 'Straßenprotest', 10, 'Neuwahldruck +12.', null, 3, 'opp'),
+  bonus:     T('plus', 'Amtsbonus', 0, 'Vertrauen +7, Neuwahldruck −12.', null, 3, 'reg'),
+  geschenk:  T('plus', 'Wahlgeschenk', 0, 'Alle Gruppen mögen euch mehr, die Staatskasse leidet.', null, 3, 'reg'),
+};
+
+// ---------- Parteizentrale ----------
+export const ABT = {
+  basis:     { name: 'Basis', stufen: ['+1 Team', 'Teams sind stärker', '+1 Team'] },
+  medien:    { name: 'Medien', stufen: ['Jeden Monat bekannter', 'Karten 30 % billiger', '3 Karten pro Monat'] },
+  finanzen:  { name: 'Finanzen', stufen: ['+12 T€ pro Monat', '+15 T€ pro Monat', '+20 T€ pro Monat'] },
+  daten:     { name: 'Daten', stufen: ['Siegchancen, 3 Wählergruppen', 'Alle Wählergruppen', 'Ihr seht gegnerische Teams'] },
+  abwehr:    { name: 'Abwehr', stufen: ['Angriffe treffen schwächer', 'Alle 3 Monate ein Dementi', 'Angriffe treffen kaum noch'] },
+  recherche: { name: 'Recherche', stufen: ['Akten wachsen schneller', 'Akten treffen härter', 'Akte über den Stärksten wächst allein'] },
+};
+export const ABT_KOSTEN = [60, 120, 220];
+
+// ---------- Ministerien ----------
+export const AMT = { haushalt: '+25 T€ pro Monat', wirtschaft: '+1 Karte pro Monat', arbeit: '+1 Team', soziales: 'Alle Gruppen mögen euch mehr', sicherheit: 'Akten über euch schrumpfen', klima: 'Jeden Monat bekannter', wohnen: 'Büros zum halben Preis' };
 
 // ---------- Gesetze ----------
 // Jedes Gesetz hat Vor- und Nachteile. Die Summe aller Wirkungen ist bei jedem Gesetz gleich (+3).
@@ -299,12 +324,13 @@ export const CARDS = {
 // TV-Duell (Angriff schlägt Gefühl, Fakten schlagen Angriff, Gefühl schlägt Fakten): kommt im letzten Monat vor jeder Wahl für alle gleichzeitig
 export const DUELL = { opts: ['Angriff', 'Fakten', 'Gefühl'] };
 
-export const LAENDER = ['Baden-Württemberg','Bayern','Berlin','Brandenburg','Bremen','Hamburg','Hessen','Mecklenburg-Vorpommern','Niedersachsen','Nordrhein-Westfalen','Rheinland-Pfalz','Saarland','Sachsen','Sachsen-Anhalt','Schleswig-Holstein','Thüringen'];
 export const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+// Gesetze zu diesen Themen brauchen auch eine Mehrheit im Bundesrat (35 von 69 Stimmen)
+export const BR_THEMEN = ['steuern', 'sozial', 'wohnen', 'klima'];
 export const LAENGEN = {
-  kurz:   { name: 'Kurz', info: 'etwa 20 Minuten', kampagne: 6, amt: 6, wahlen: 2 },
-  normal: { name: 'Normal', info: 'etwa 45 Minuten', kampagne: 8, amt: 10, wahlen: 3 },
-  lang:   { name: 'Lang', info: 'ein ganzer Abend', kampagne: 10, amt: 12, wahlen: 5 },
+  kurz:   { name: 'Kurz', info: 'etwa 30 Minuten', kampagne: 7, amt: 7, wahlen: 2 },
+  normal: { name: 'Normal', info: 'etwa eine Stunde', kampagne: 9, amt: 11, wahlen: 3 },
+  lang:   { name: 'Lang', info: 'ein ganzer Abend', kampagne: 10, amt: 13, wahlen: 5 },
   endlos: { name: 'Endlos', info: 'bis ihr aufhört', kampagne: 8, amt: 10, wahlen: 999 },
 };
 // du: Wirkung eurer Aktionen, ki: Wirkung der KI-Aktionen, start: Anfangsbekanntheit der KI-Parteien

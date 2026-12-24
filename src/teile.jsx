@@ -1,15 +1,19 @@
 // Politivo – Bausteine der Oberfläche
 import { h, Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Percent, HeartHandshake, Leaf, DoorOpen, Siren, House, Earth, Shield, TrendingUp, Briefcase, Users, PiggyBank, Euro, UserPlus, Eye, BadgeCheck, Puzzle, Gauge, Crown, Tent, Megaphone, MapPin, Presentation, Hash, Mic, Flame, ChartPie, HandCoins, LifeBuoy, Compass, UsersRound, Coffee, Zap, Search, ScrollText, FileQuestionMark, Flag, Gavel, MessagesSquare, Building2, LogOut, ChevronRight, ChevronLeft, X, Ellipsis, MessageCircle, Share, Check, Clock, Plus, CalendarDays, Landmark, ChartNoAxesColumn, Star, Vote, SlidersHorizontal, CircleHelp, Trophy, Play, Bot, TriangleAlert, Newspaper, UserMinus, RefreshCw, Link, FileDown } from 'lucide-preact';
+import { Percent, HeartHandshake, Leaf, DoorOpen, Siren, House, Earth, Shield, TrendingUp, Briefcase, Users, PiggyBank, Euro, UserPlus, Eye, BadgeCheck, Puzzle, Gauge, Crown, Tent, Megaphone, MapPin, Presentation, Hash, Mic, Flame, ChartPie, HandCoins, LifeBuoy, Compass, UsersRound, Coffee, Zap, Search, ScrollText, FileQuestionMark, Flag, Gavel, MessagesSquare, Building2, LogOut, ChevronRight, ChevronLeft, X, Ellipsis, MessageCircle, Share, Check, Clock, Plus, CalendarDays, Landmark, ChartNoAxesColumn, Star, Vote, SlidersHorizontal, CircleHelp, Trophy, Play, Bot, TriangleAlert, Newspaper, UserMinus, RefreshCw, Link, FileDown, Map as MapIcon, Swords, ShieldCheck, FolderLock, FolderSearch, Sparkles, VenetianMask, Clapperboard, Music, Volume2, VolumeX, MessageSquareWarning, Scale, Eraser, Bus, Timer, Banknote, HandHeart, Magnet, Ban, Rocket, BriefcaseBusiness, Hammer, Target, Brush, Scissors, Undo2, UserX, Radar, CloudLightning, Layers } from 'lucide-preact';
 import { INDICATORS, GROUPS, TOPICS, SITZE } from './data.js';
+import { LAENDER, LAND_KEYS } from './karte.js';
+import { sfx } from './ton.js';
 
 const I = { steuern: Percent, sozial: HeartHandshake, klima: Leaf, migration: DoorOpen, sicherheit: Siren, wohnen: House, eu: Earth, verteidigung: Shield,
   wirtschaft: TrendingUp, arbeit: Briefcase, soziales: HeartHandshake, haushalt: PiggyBank,
   money: Euro, members: UserPlus, aw: Eye, trust: BadgeCheck, unity: Puzzle, pressure: Gauge, points: Crown,
-  stand: Tent, rally: Megaphone, land: MapPin, plakat: Presentation, social: Hash, talk: Mic, thema: Flame, umfrage: ChartPie, spenden: HandCoins, werben: UserPlus, krise: LifeBuoy, kurs: Compass, parteitag: UsersRound, reden: Coffee, konter: Zap, recherche: Search, gesetz: ScrollText, anfrage: FileQuestionMark, demo: Flag, mv: Gavel, dialog: MessagesSquare, ressort: Building2, austritt: LogOut,
+  wk: Megaphone, buero: Building2, stoer: Zap, akte: FolderSearch, innen: Brush, demo: Flag, mv: Gavel, gesetz: ScrollText, dialog: MessagesSquare, ressort: Landmark, austritt: LogOut, land: MapPin, talk: Mic, kurs: Compass, reden: Coffee, kampf: Swords, warnung: TriangleAlert, mission: Target, bau: Hammer, karten: Layers,
+  schlamm: CloudLightning, entlarven: MessageSquareWarning, abwerben: UserX, spender: Magnet, leak: Hash, shitstorm: Flame, klage: Scale, maulwurf: VenetianMask, kleben: Eraser, dementi: ShieldCheck, gegen: Undo2, anwalt: BriefcaseBusiness, viral: Sparkles, prime: Clapperboard, konzert: Music, bus: Bus, blitz: Building2, extra: Timer, crowd: HandCoins, gross: Banknote, verspr: HandHeart, kapern: Flame, partei: UsersRound, boykott: Ban, allianz: Coffee, nachschub: Layers, endspurt: Rocket, strasse: Flag, bonus: Crown, geschenk: HandHeart,
+  recherche: FolderLock, abwehr: ShieldCheck, karte: MapIcon, zentrale: Building2, musik: Music, laut: Volume2, stumm: VolumeX, radar: Radar,
   weiter: ChevronRight, zurueck: ChevronLeft, zu: X, mehr: Ellipsis, chat: MessageCircle, teilen: Share, ok: Check, uhr: Clock, plus: Plus, monat: CalendarDays, staat: Landmark, parteien: ChartNoAxesColumn, volk: Users, stern: Star, wahl: Vote, optionen: SlidersHorizontal, hilfe: CircleHelp, pokal: Trophy, play: Play, bot: Bot, achtung: TriangleAlert, news: Newspaper, raus: UserMinus, update: RefreshCw, link: Link, datei: FileDown,
-  basis: UsersRound, medien: Mic, finanz: PiggyBank, serioes: BadgeCheck, daten: ChartPie };
+  basis: UsersRound, medien: Mic, finanz: PiggyBank, finanzen: PiggyBank, serioes: BadgeCheck, daten: ChartPie };
 export const Ico = ({ n, s = 20, w = 2 }) => { const C = I[n] || CircleHelp; return <C size={s} strokeWidth={w} class="ico" aria-hidden="true" />; };
 
 export const komma = (x, n = 1) => Number(x).toFixed(n).replace('.', ',').replace('-', '−');
@@ -31,7 +35,9 @@ export function Zeile({ an, onClick, titel, text, links, rechts, disabled, wahl,
   const T = onClick ? 'button' : 'div';
   return <T type={onClick ? 'button' : null} class={cx('zeile', klasse)} aria-pressed={wahl ? !!an : null} disabled={onClick ? disabled : null} onClick={onClick}>{links}<span class="zt"><b>{titel}</b>{text && <span>{text}</span>}</span>{rechts}{wahl && <Haken an={an} />}{pfeil && <span class="pfeil"><Ico n="weiter" s={18} /></span>}</T>;
 }
-export const Seg = ({ wert, set, opts, label }) => <div class="seg" role="group" aria-label={label} style={{ '--n': opts.length, '--i': Math.max(0, opts.findIndex(o => o[0] === wert)) }} data-leer={opts.every(o => o[0] !== wert) ? '' : null}>{opts.map(([v, t]) => <button type="button" key={v} aria-pressed={wert === v} onClick={() => set(v)}>{t}</button>)}</div>;
+export const Zahl = ({ v, n = 1, ms = 900 }) => { // zählt weich auf den neuen Wert
+  const [x, setX] = useState(v), a = useRef(v); useEffect(() => { const von = a.current, t0 = performance.now(); if (Math.abs(von - v) < .05 || matchMedia('(prefers-reduced-motion:reduce)').matches) { a.current = v; setX(v); return; } let r; const f = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; a.current = von + (v - von) * e; setX(a.current); if (k < 1) r = requestAnimationFrame(f); }; r = requestAnimationFrame(f); return () => cancelAnimationFrame(r); }, [v]); return komma(x, n); };
+export const Seg = ({ wert, set, opts, label }) => <div class="seg" role="group" aria-label={label} style={{ '--n': opts.length, '--i': Math.max(0, opts.findIndex(o => o[0] === wert)) }} data-leer={opts.every(o => o[0] !== wert) ? '' : null}>{opts.map(([v, t]) => <button type="button" key={v} aria-pressed={wert === v} onClick={() => { sfx.tab(); set(v); }}>{t}</button>)}</div>;
 
 // Wirkungen: Symbol und Zahl
 const EK = { money: ['Kasse', geld], members: ['Mitglieder', tsd], aw: ['Bekanntheit'], trust: ['Vertrauen'], unity: ['Einheit'], pressure: ['Neuwahldruck'], points: ['Einfluss'] };
@@ -39,6 +45,8 @@ export function Wirkung({ d, gov }) {
   if (!d) return null; const out = [], add = (k, gut, inh, lab) => out.push(<span key={k} class={gut ? 'gut' : 'schlecht'} aria-label={lab}>{inh}</span>);
   for (const k in EK) if (d[k]) { const v = d[k], f = EK[k][1]; if (!f && Math.abs(v) < .5) continue; const x = (v > 0 ? '+' : '−') + (f ? f(Math.abs(v)) : Math.round(Math.abs(v))); add(k, k === 'pressure' ? (gov ? v < 0 : v > 0) : v > 0, <><Ico n={k} s={15} w={2.4} />{x}</>, EK[k][0] + ' ' + x); }
   for (const s of ['bond', 'bondNeg']) { const g = Object.entries(d[s] || {}).filter(x => Math.abs(x[1]) >= .1); if (g.length > 4) add(s, true, <><Ico n="volk" s={15} w={2.4} />+</>, 'Bindung zu allen Gruppen steigt'); else for (const [k, v] of g) add(s + k, v > 0, GROUPS[k].kurz + (v > 0 ? ' +' : ' −'), `${GROUPS[k].name} ${v > 0 ? 'mehr' : 'weniger'} Bindung`); }
+  for (const l in d.praes || {}) if (Math.abs(d.praes[l]) >= .1) add('p' + l, d.praes[l] > 0, <><Ico n="land" s={15} w={2.4} />{LAENDER[l].name.length > 9 ? l.toUpperCase() : LAENDER[l].name} {vz(d.praes[l], 1)}</>, `Präsenz ${LAENDER[l].name} ${vz(d.praes[l], 1)}`);
+  if (d.praesAll) add('pa', d.praesAll > 0, <><Ico n="land" s={15} w={2.4} />überall {vz(d.praesAll, 1)}</>, 'Präsenz überall ' + vz(d.praesAll, 1));
   for (const i in d.ind || {}) add('i' + i, d.ind[i] > 0, <><Ico n={i} s={15} w={2.4} />{vz(d.ind[i])}</>, INDICATORS[i].name + ' ' + vz(d.ind[i]));
   return out.length ? <span class="wirk">{out}</span> : null;
 }
@@ -58,17 +66,19 @@ function plaetze(n, rows) {
   return out.sort((p, q) => q.a - p.a || p.r - q.r);
 }
 const PL = plaetze(210, 8);
+const ZUF = PL.map((p, i) => { const r = Math.sin(i * 91.7) * 43758.5453, a = r - Math.floor(r), q = Math.sin(i * 47.3) * 12543.123, b = q - Math.floor(q); return { a, b }; });
+// anim: true lässt die Sitze von innen nach außen aufspringen, 'intro' lässt sie aus allen Richtungen einfliegen und danach eine kleine Welle machen
 export function Plenum({ teile, anim, label }) {
   const farben = []; const ges = teile.reduce((a, t) => a + t.sitze, 0) || 1; let acc = 0;
   for (const t of teile) { acc += t.sitze; const bis = Math.round(210 * acc / Math.max(ges, SITZE)); while (farben.length < bis) farben.push(t.farbe); }
-  return <svg class={cx('plenum', anim && 'anim')} viewBox="0 0 200 104" role="img" aria-label={label || 'Sitzverteilung im Bundestag'}>{PL.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="2.7" fill={farben[i] || 'var(--fuell)'} class={farben[i] ? 'besetzt' : ''} style={anim ? { animationDelay: (i * 6) + 'ms' } : null} />)}</svg>;
+  return <svg class={cx('plenum', anim && 'anim', anim === 'intro' && 'intro')} viewBox="0 0 200 104" role="img" aria-label={label || 'Sitzverteilung im Bundestag'}>{PL.map((p, i) => { const z = ZUF[i], w = 1 - p.a / Math.PI, st = !anim ? null : anim === 'intro' ? { '--dx': (z.a - .5) * 230 + 'px', '--dy': (z.b - .75) * 170 + 'px', '--d': Math.round(w * 420 + z.a * 520) + 'ms', '--w': (2.6 + w * .9 + (p.r - 42) / 260).toFixed(2) + 's' } : { '--d': Math.round((p.r - 42) * 9 + Math.abs(w - .5) * 260) + 'ms' }; return <circle key={i} cx={p.x} cy={p.y} r="2.7" fill={farben[i] || 'var(--fuell)'} class={farben[i] ? 'besetzt' : ''} style={st} />; })}</svg>;
 }
 const mitte = p => Object.values(p.pos).reduce((a, b) => a + b, 0);
 export const sitzTeile = (S, ids) => S.parties.filter(p => p.seats > 0 && (!ids || ids.includes(p.id))).sort((a, b) => mitte(a) - mitte(b)).map(p => ({ farbe: hell(p.color), sitze: p.seats, p }));
 
 export function Blatt({ titel, zu, children, unten }) {
   const ref = useRef(), z = useRef(null);
-  useEffect(() => { const k = e => e.key === 'Escape' && zu(); addEventListener('keydown', k); ref.current?.focus({ preventScroll: true }); return () => removeEventListener('keydown', k); }, []);
+  useEffect(() => { sfx.blatt(); const k = e => e.key === 'Escape' && zu(); addEventListener('keydown', k); ref.current?.focus({ preventScroll: true }); return () => removeEventListener('keydown', k); }, []);
   const ab = e => { z.current = e.touches[0].clientY; }, zieh = e => { if (z.current == null) return; const d = Math.max(0, e.touches[0].clientY - z.current); ref.current.style.transform = `translateY(${d}px)`; ref.current.dataset.d = d; }, los = () => { z.current = null; if (+ref.current.dataset.d > 90) zu(); else ref.current.style.transform = ''; };
   return <div class="blattbg" onClick={e => e.target === e.currentTarget && zu()}><section class="blatt" role="dialog" aria-modal="true" aria-label={titel} tabIndex="-1" ref={ref}>
     <header onTouchStart={ab} onTouchMove={zieh} onTouchEnd={los}><i class="griff" /><h2>{titel}</h2><button type="button" class="rund" aria-label="Schließen" onClick={zu}><Ico n="zu" s={17} w={2.6} /></button></header><div class="blattin">{children}</div>{unten && <footer>{unten}</footer>}</section></div>;
@@ -76,3 +86,18 @@ export function Blatt({ titel, zu, children, unten }) {
 export const Regler = ({ wert, set, label, ideal }) => <span class="regler"><input type="range" min="1" max="5" step="1" value={wert} aria-label={label} onInput={e => set(+e.target.value)} style={{ '--v': (wert - 1) / 4 }} />{ideal != null && <u style={{ left: `calc(14px + (100% - 28px) * ${(ideal - 1) / 4})` }} />}</span>;
 export const Mini = ({ ich, ideal, farbe }) => <span class="mini" aria-hidden="true">{[1, 2, 3, 4, 5].map(i => <i key={i} class={cx(ideal != null && Math.round(ideal) === i && 'z')} style={i === ich ? { background: farbe || 'var(--akzent)' } : null} />)}</span>;
 export function useUhr(ms = 1000) { const [, s] = useState(0); useEffect(() => { const t = setInterval(() => s(x => x + 1), ms); return () => clearInterval(t); }, []); }
+
+// ---------- Deutschlandkarte ----------
+// farbe(l) -> [Farbe, Deckkraft]; marken(l) -> Inhalt über dem Schild
+export function Karte({ farbe, ring, zeichen, waehle, an, puls, ziel, still }) {
+  return <svg class={cx('dkarte', ziel && 'ziel')} viewBox="-6 -4 598 800" role="group" aria-label="Karte der Bundesländer">
+    {LAND_KEYS.map(l => { const [f, o] = farbe(l); return <path key={l} d={LAENDER[l].d} fill-rule="evenodd" class={cx('fl', an === l && 'an')} style={{ fill: f, fillOpacity: o }} onClick={waehle && (() => waehle(l))} />; })}
+    {an && <path d={LAENDER[an].d} class="fl rahmen" />}
+    {LAND_KEYS.map(l => { const L = LAENDER[l], Z = zeichen?.(l) || {}; return <g key={l} class={cx('schild', puls?.(l) && 'puls')} transform={`translate(${L.x} ${L.y})`} onClick={waehle && (() => waehle(l))} role={waehle ? 'button' : null} aria-label={L.name} tabIndex={waehle ? 0 : null} onKeyDown={waehle && (e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), waehle(l)))}>
+      {waehle && <circle r="38" fill="transparent" />}{puls?.(l) && <circle r="25" class="pulsring" />}<circle r="22" class="sk" style={{ stroke: ring?.(l) || 'transparent' }} /><text y="7">{l.toUpperCase()}</text>
+      {Z.zeit && <g transform="translate(19 -19)" class="zeit"><circle r="12.500" /><text y="5.500">{Z.zeit}</text></g>}
+      {Z.bueros > 0 && <g transform={`translate(${-(Z.bueros - 1) * 6} 30)`}>{Array.from({ length: Z.bueros }, (_, i) => <rect key={i} x={i * 12 - 4} y="-4" width="8" height="8" rx="2" class="bm" />)}</g>}
+      {Z.teams > 0 && <g transform="translate(-21 -20)" class="tm" key={'t' + Z.teams}><circle r="14" /><text y="6">{Z.teams}</text></g>}
+      {Z.fremd?.length > 0 && Z.fremd.slice(0, 3).map((c, i) => <circle key={i} cx={24} cy={8 + i * 11} r="5" fill={c} stroke="#000" />)}</g>; })}
+  </svg>;
+}

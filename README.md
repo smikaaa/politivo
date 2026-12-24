@@ -6,7 +6,9 @@ Politik-Strategiespiel fürs Handy, allein gegen KI oder mit bis zu acht Leuten.
 
 | Ordner | Inhalt |
 |---|---|
-| `src/data.js` | Parteien, Themen, Gesetze, Ereignisse, Texte. Hier lässt sich am leichtesten etwas ändern |
+| `src/data.js` | Parteien, Themen, Taktikkarten, Zentrale, Gesetze, Ereignisse. Hier lässt sich am leichtesten etwas ändern |
+| `src/karte.js` | Deutschlandkarte (nach „Germany“ von Victor Cazanave, CC BY 4.0) |
+| `src/ton.js` | Musik und Geräusche, live erzeugt |
 | `src/engine.js` | Spielregeln und KI |
 | `src/spiel.jsx`, `app.jsx`, `helfer.jsx`, `style.css` | Oberfläche und Helfer Urni |
 | `src/net.js`, `host.js` | Lobby und Verbindung zwischen den Handys |

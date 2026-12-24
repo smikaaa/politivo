@@ -1,6 +1,6 @@
 // Politivo – Spielleitung. Läuft beim Gastgeber (oder allein im Einzelspieler) und ist die einzige Stelle, die den Spielstand ändert.
 import * as E from './engine.js';
-import { REAL, FIKTIV, LAENGEN, STUFEN } from './data.js';
+import { REAL, LAENGEN, STUFEN, TOPIC_KEYS } from './data.js';
 import { HostNet, BUILD, native } from './net.js';
 
 const txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
@@ -65,19 +65,21 @@ export class Host {
   }
   wahl(pid, c) {
     if (!c) return null; const S = this.S;
-    if (c.kind === 'eigen') { const name = txt(c.name, 32), short = txt(c.short, 8), color = /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#33415C'; return name && short ? { kind: 'eigen', key: 'x' + pid, name, short, color } : undefined; }
-    const src = c.kind === 'real' ? REAL : c.kind === 'fiktiv' ? FIKTIV : null; if (!src?.[c.key]) return undefined;
-    if (S.players.some(p => p.id !== pid && p.choice?.kind === c.kind && p.choice.key === c.key)) return undefined; // schon vergeben
-    return { kind: c.kind, key: c.key };
+    if (c.kind === 'eigen') {
+      const name = txt(c.name, 32), short = txt(c.short, 8), color = /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#33415C'; if (!name || !short) return undefined;
+      return { kind: 'eigen', key: 'x' + pid, name, short, color, pos: Object.fromEntries(TOPIC_KEYS.map(t => [t, E.clamp(Math.round(+c.pos?.[t] || 3), 1, 5)])), focus: (c.focus || []).filter(t => TOPIC_KEYS.includes(t)).slice(0, 3) };
+    }
+    if (c.kind !== 'real' || !REAL[c.key] || S.players.some(p => p.id !== pid && p.choice?.kind === 'real' && p.choice.key === c.key)) return undefined; // unbekannt oder vergeben
+    return { kind: 'real', key: c.key };
   }
   einst(s) {
     const x = this.S.settings, ok = (v, l, d) => l.includes(v) ? v : d;
-    this.S.settings = { pool: ok(s.pool, ['real', 'fiktiv', 'mix'], x.pool), laenge: ok(s.laenge, Object.keys(LAENGEN), x.laenge), stufe: ok(s.stufe, Object.keys(STUFEN), x.stufe), start: ok(s.start, ['klein', 'gleich'], x.start), zahl: E.clamp(+s.zahl || x.zahl, 3, 9), timer: ok(+s.timer, [0, 60, 90, 120, 180], x.timer) };
+    this.S.settings = { laenge: ok(s.laenge, Object.keys(LAENGEN), x.laenge), stufe: ok(s.stufe, Object.keys(STUFEN), x.stufe), start: ok(s.start, ['klein', 'gleich'], x.start), zahl: E.clamp(+s.zahl || x.zahl, 3, 9), timer: ok(+s.timer, [0, 60, 90, 120, 180], x.timer) };
   }
   // Nach jeder Änderung: weiterspielen, wenn alle fertig sind, speichern, verteilen
   commit() {
     const S = this.S; if (E.allReady(S) && S.phase === 'monat') E.resolveMonth(S);
-    const key = S.phase + S.round; if (this.key !== key) { this.key = key; this.ende = S.settings.timer && S.phase === 'monat' && !this.solo ? Date.now() + S.settings.timer * 1000 + (S.round > 1 ? 8000 : 25000) : 0; }
+    const key = S.phase + S.round; if (this.key !== key) { this.key = key; this.ende = S.settings.timer && S.phase === 'monat' && !this.solo ? Date.now() + S.settings.timer * 1000 + (S.round > 1 ? 22000 : 30000) : 0; }
     sichern(SAVE, S.phase === 'ende' ? null : { S, tokens: this.tokens, solo: this.solo, zeit: Date.now() });
     this.verteile();
   }
@@ -92,7 +94,12 @@ export class Host {
 
 // Was ein Spieler sehen darf: Pläne, Berichte und Karten der anderen bleiben geheim
 export function sicht(S, pid) {
-  const V = { ...S }; delete V.rng; delete V.evLast;
-  if (S.parties && S.phase !== 'ende') { V.parties = S.parties.map(p => p.id === pid ? p : { ...p, plan: null, card: null, cards: undefined, knows: [], money: null, shield: undefined }); V.reports = { [pid]: S.reports[pid] || [] }; } else if (S.parties) V.reports = {};
+  const V = { ...S }; delete V.rng; delete V.evLast; delete V.kiPlan;
+  if (S.parties && S.phase !== 'ende') {
+    const me = E.party(S, pid), sieht = me?.abt.daten >= 3;
+    V.parties = S.parties.map(p => p.id === pid ? p : { ...p, plan: null, card: null, cards: undefined, knows: [], money: null, hand: [], fallen: [], akten: {}, mission: null, buero: p.buero,
+      spaeh: sieht && S.phase === 'monat' ? (S.kiPlan?.[p.id] || (p.ready && p.plan) || {}).teams?.filter(t => t.s).map(t => ({ o: t.o, s: t.s })) : undefined });
+    V.reports = { [pid]: S.reports[pid] || [] }; V.bedroht = E.bedroht(S, pid);
+  } else if (S.parties) V.reports = {};
   return JSON.parse(JSON.stringify(V));
 }
