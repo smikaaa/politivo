@@ -12,13 +12,14 @@ Politik-Strategiespiel fürs Handy, allein gegen KI oder mit bis zu acht Leuten.
 | `src/sprache.js` | versteht selbst geschriebene Aussagen: Thema, Richtung, Ton, Ziel |
 | `src/ereignisse.js` | Krisen, Vorwürfe, Proteste, Streit und wie Antworten wirken |
 | `src/engine.js` | Spielregeln, KI-Parteien, Wahlen, Koalitionen |
-| `src/karte.js` | Deutschlandkarte (nach „Germany“ von Victor Cazanave, CC BY 4.0) |
+| `src/staat.js` | Ministerpräsidenten, Verfassungsschutz, große Pläne und Regime |
+| `src/karte.js`, `karten.jsx` | Deutschlandkarte mit 299 Wahlkreisen. © Die Bundeswahlleiterin, Statistisches Bundesamt, Wiesbaden 2024, Wahlkreiskarte für die Wahl zum 21. Deutschen Bundestag. Grundlage der Geoinformationen © Geobasis-DE / BKG 2024. [Datenlizenz Deutschland Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0), Umrisse vereinfacht |
 | `src/ton.js` | Hintergrundlied, Wahlnacht-Musik und Geräusche |
 | `musik/hintergrund.m4a` | „Away“ von Patrick Patrikios (YouTube Audio Library). Steckt nur im fertigen Spiel, die Datei selbst liegt nicht im öffentlichen Ordner |
 | `src/zentrale.jsx`, `planen.jsx`, `blaetter.jsx`, `abend.jsx`, `rundgang.jsx`, `handbuch.jsx`, `app.jsx`, `helfer.jsx`, `style.css` | Oberfläche, Rundgang und Helfer Urni |
 | `src/bilder.js` | eigene Bilder für Parteien. Sie bleiben auf dem Gerät |
 | `src/net.js`, `host.js` | Lobby, Uhr und Verbindung zwischen den Handys |
-| `test/` | `sim.js` spielt ganze Partien durch, `spieler.js` vergleicht Spielertypen, `abgleich.mjs` prüft, ob alle Parteien gleich oft gewinnen |
+| `test/` | `sim.js` spielt ganze Partien durch, `spieler.js` vergleicht Spielertypen, `abgleich.mjs` prüft, ob alle Parteien gleich oft gewinnen, `plaene.mjs` prüft die großen Pläne |
 | `android/` | Android-App |
 | `ios/` | iPhone-App als Xcode-Projekt |
 | `update/` | fertiges, unterschriebenes Update |
@@ -46,4 +47,4 @@ Im selben WLAN läuft alles direkt über das Handy des Gastgebers. Übers Intern
 
 ## Zu den Parteien
 
-Die Positionen echter Parteien sind auf acht Themen vereinfacht, nach den Wahlprogrammen zur Bundestagswahl 2025. Alle Startprogramme haben im Spiel dieselbe Zugkraft bei den Wählern, und für alle gelten dieselben Regeln. Wie echte Menschen zu echten Parteien stehen, kommt absichtlich nicht vor. Ein Feinausgleich (`FEIN` in `src/engine.js`) sorgt dafür, dass in Testpartien jede Partei ungefähr gleich oft gewinnt.
+Die Positionen echter Parteien sind auf acht Themen vereinfacht, nach den Wahlprogrammen zur Bundestagswahl 2025. Alle Startprogramme haben im Spiel dieselbe Zugkraft bei den Wählern, und für alle gelten dieselben Regeln. Wie echte Menschen zu echten Parteien stehen, kommt absichtlich nicht vor. Auch beim Verfassungsschutz fangen alle Parteien bei null an, Meinungen allein zählen nie, und wie echte Parteien eingestuft sind, kommt nicht vor. Jeder große Plan steht jeder Partei offen und ist für alle gleich schwer. Ein Feinausgleich (`FEIN` in `src/engine.js`) sorgt dafür, dass in Testpartien jede Partei ungefähr gleich oft gewinnt.

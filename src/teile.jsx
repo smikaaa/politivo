@@ -1,9 +1,8 @@
 // Politivo – Bausteine der Oberfläche
 import { h, Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Percent, HeartHandshake, Leaf, DoorOpen, Siren, House, Earth, Shield, TrendingUp, Briefcase, Users, PiggyBank, Euro, UserPlus, Eye, BadgeCheck, Puzzle, Gauge, Crown, Tent, Megaphone, MapPin, Mic, HandCoins, LifeBuoy, Compass, UsersRound, Coffee, Zap, Search, ScrollText, FileQuestionMark, Flag, Gavel, MessagesSquare, Building2, LogOut, ChevronRight, ChevronLeft, X, Ellipsis, MessageCircle, Share, Check, Clock, Plus, Minus, CalendarDays, Landmark, ChartNoAxesColumn, Star, Vote, SlidersHorizontal, CircleHelp, Trophy, Play, Pause, Bot, TriangleAlert, Newspaper, UserMinus, RefreshCw, Link, FileDown, Map as MapIcon, Swords, ShieldCheck, FolderSearch, Sparkles, Clapperboard, Music, Volume2, VolumeX, MessageSquareWarning, Scale, Timer, Banknote, Target, Layers, Tv, Smartphone, Signpost, Handshake, Laugh, Hand, Frown, Speech, PenLine, GraduationCap, ChartPie, BookOpen, Image, RotateCcw, FastForward, Radio, BatteryMedium, HeartCrack, CloudLightning, ThumbsUp, ThumbsDown, Quote, Presentation, Wallet, Mail } from 'lucide-preact';
+import { Percent, HeartHandshake, Leaf, DoorOpen, Siren, House, Earth, Shield, TrendingUp, Briefcase, Users, PiggyBank, Euro, UserPlus, Eye, BadgeCheck, Puzzle, Gauge, Crown, Tent, Megaphone, MapPin, Mic, HandCoins, LifeBuoy, Compass, UsersRound, Coffee, Zap, Search, ScrollText, FileQuestionMark, Flag, Gavel, MessagesSquare, Building2, LogOut, ChevronRight, ChevronLeft, X, Ellipsis, MessageCircle, Share, Check, Clock, Plus, Minus, CalendarDays, Landmark, ChartNoAxesColumn, Star, Vote, SlidersHorizontal, CircleHelp, Trophy, Play, Pause, Bot, TriangleAlert, Newspaper, UserMinus, RefreshCw, Link, FileDown, Map as MapIcon, Swords, ShieldCheck, FolderSearch, Sparkles, Clapperboard, Music, Volume2, VolumeX, MessageSquareWarning, Scale, Timer, Banknote, Target, Layers, Tv, Smartphone, Signpost, Handshake, Laugh, Hand, Frown, Speech, PenLine, GraduationCap, ChartPie, BookOpen, Image, RotateCcw, FastForward, Radio, BatteryMedium, HeartCrack, CloudLightning, ThumbsUp, ThumbsDown, Quote, Presentation, Wallet, Mail, ShieldAlert, Milestone, Lock, MessageCircleMore, UserCheck, MicVocal, HandFist, Flame, Split, ChartSpline, VenetianMask, Gift, UserRoundX, Angry, Heart, Sunrise, Wind, ChartColumn, HandHeart, Factory, CloudRain, Sun, Warehouse } from 'lucide-preact';
 import { INDICATORS, SITZE } from './data.js';
-import { LAENDER, LAND_KEYS } from './karte.js';
 import { sfx } from './ton.js';
 import { bilder } from './bilder.js';
 
@@ -11,7 +10,9 @@ const I = { steuern: Percent, sozial: HeartHandshake, klima: Leaf, migration: Co
   wirtschaft: TrendingUp, arbeit: Briefcase, soziales: HeartHandshake, haushalt: PiggyBank,
   stand: Tent, tuer: DoorOpen, rede: Megaphone, plakate: Signpost, buero: Building2, presse: Mic, talk: Tv, social: Smartphone, anzeige: Newspaper, spot: Clapperboard, umfrage: ChartPie, spenden: HandCoins, gross: Banknote, werben: UserPlus, schulung: GraduationCap, training: Speech, klausur: Coffee, parteitag: Presentation, beob: FolderSearch, kontrast: Scale, belege: FileQuestionMark, anfrage: MessageSquareWarning, stunde: Timer, entwurf: ScrollText, ausschuss: Search, demo: Flag, misstrauen: Gavel, dialog: MessagesSquare, sofort: LifeBuoy, vertrauen: ShieldCheck,
   ev_krise: Zap, ev_vorwurf: TriangleAlert, ev_streit: Puzzle, ev_zusage: Mail, ev_koal: Handshake, ev_kritik: Swords, ev_patzer: Mic, ev_bewegung: Megaphone, bewegung: Megaphone, ev_wort: Quote, gut: TrendingUp, kritik: Swords, wechsel: MapIcon, lt: Vote, bruch: HeartCrack, mv: Gavel, gesetz: ScrollText, deal: Handshake, austritt: LogOut, wahl: Vote, staat: Landmark,
-  petition: PenLine, verband: Handshake,
+  petition: PenLine, verband: Handshake, sprech: MessageCircleMore, kandidat: UserCheck, mpauf: MicVocal, mp: UserCheck, abgrenz: UserRoundX, klage: Gavel, werbe: Milestone, plan2: Milestone, brinit: ScrollText, umbau: Lock, regime: Lock, betriebe: Factory, widerstand: HandFist, tricks: VenetianMask, stimmung: Flame, mikro: Split, schoen: ChartSpline, geruecht: VenetianMask, geschenk: Gift, vs: ShieldAlert, fans: Heart,
+  ev_gegner: Angry, ev_fans: Heart, ev_fluegel: Flame, ev_mp: UserCheck, ev_buerger: MessageCircleMore, ev_vs: ShieldAlert, ev_regbild: Handshake, ev_junior: Handshake, ev_bruchk: Scale,
+  r_fakten: ChartColumn, r_geschichte: BookOpen, r_versprechen: HandHeart, r_hoffnung: Sunrise, r_wir: Users, r_angriff: Swords, r_sorge: Flame, r_inhalt: MessageCircle, r_luft: Wind, regen: CloudRain, sonne: Sun, halle: Warehouse,
   ort: MapPin, medien: Radio, partei: UsersRound, gegner: Swords, politik: Landmark, kampagne: Layers, digital: Smartphone, analyse: ChartPie,
   money: Euro, kasse: Wallet, mitglieder: UsersRound, kraft: BatteryMedium, einig: Puzzle, glaub: BadgeCheck, druck: Gauge, points: Crown, bekannt: Eye, komp: GraduationCap, plan: Plus, planen: CalendarDays, stab: UsersRound,
   kurs: Compass, daten: ChartPie, herz: HeartHandshake, keller: House, recht: ScrollText,
@@ -81,16 +82,4 @@ export const Regler = ({ wert, set, label, ideal }) => <span class="regler"><inp
 export const Mini = ({ ich, ideal, farbe }) => <span class="mini" aria-hidden="true">{[1, 2, 3, 4, 5].map(i => <i key={i} class={cx(ideal != null && Math.round(ideal) === i && 'z')} style={i === ich ? { background: farbe || 'var(--akzent)' } : null} />)}</span>;
 export function useUhr(ms = 1000) { const [, s] = useState(0); useEffect(() => { const t = setInterval(() => s(x => x + 1), ms); return () => clearInterval(t); }, []); }
 
-// ---------- Deutschlandkarte ----------
-// farbe(l) -> [Farbe, Deckkraft]; zeichen(l) -> { zeit: Wochen bis zur Landtagswahl, bueros, hier: Zahl der eigenen Vorhaben, not: Krise, fremd: [Farben] }
-export function Karte({ farbe, ring, zeichen, waehle, an, puls, text }) {
-  return <svg class="dkarte" viewBox="-6 -4 598 800" role="group" aria-label="Karte der Bundesländer">
-    {LAND_KEYS.map(l => { const [f, o] = farbe(l); return <path key={l} d={LAENDER[l].d} fill-rule="evenodd" class={cx('fl', an === l && 'an')} style={{ fill: f, fillOpacity: o }} onClick={waehle && (() => waehle(l))} />; })}
-    {an && LAENDER[an] && <path d={LAENDER[an].d} class="fl rahmen" />}
-    {LAND_KEYS.map(l => { const L = LAENDER[l], Z = zeichen?.(l) || {}, T = text?.(l); return <g key={l} class={cx('schild', puls?.(l) && 'puls')} transform={`translate(${L.x} ${L.y})`} onClick={waehle && (() => waehle(l))} role={waehle ? 'button' : null} aria-label={L.name} tabIndex={waehle ? 0 : null} onKeyDown={waehle && (e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), waehle(l)))}>
-      {waehle && <circle r="38" fill="transparent" />}{puls?.(l) && <circle r="25" class="pulsring" />}<circle r="22" class="sk" style={{ stroke: ring?.(l) || 'transparent' }} /><text y="7">{T ?? l.toUpperCase()}</text>
-      {Z.zeit && <g transform="translate(20 -19)" class="zeit"><circle r="13.500" /><text y="5.500">{Z.zeit}</text></g>}
-      {Z.bueros > 0 && <g transform={`translate(${-(Z.bueros - 1) * 6} 31)`}>{Array.from({ length: Z.bueros }, (_, i) => <rect key={i} x={i * 12 - 4} y="-4" width="8" height="8" rx="2" class="bm" />)}</g>}
-      {Z.hier > 0 && <g transform="translate(-21 -20)" class="tm" key={'t' + Z.hier}><circle r="13" /><path d="M-5 0h10M0 -5v10" transform="rotate(0)" /></g>}</g>; })}
-  </svg>;
-}
+export { Karte, LandKarte, kreis, kreisName, farbeVon } from './karten.jsx';

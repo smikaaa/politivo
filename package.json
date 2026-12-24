@@ -1,10 +1,10 @@
 {
   "name": "politivo",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "description": "Politik-Strategiespiel fürs Handy",
-  "build": 5,
+  "build": 6,
   "updateAdresse": "https://raw.githubusercontent.com/smikaaa/politivo/main/update/",
   "scripts": {
     "build": "node build.mjs",

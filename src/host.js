@@ -68,6 +68,9 @@ export class Host {
       // Spielzüge
       case 'starte': if (!E.starte(S, pid, String(m.k), m.x || {})) return this.verteile(); if (S.pause === 'leer') S.pause = null; if (S.pause === 'start' && !S.woche && S.parties.every(p => !p.human || p.bot || p.proj.length)) S.pause = null; break;
       case 'abbrechen': E.abbrechen(S, pid, m.id); break;
+      case 'aendern': if (!E.aendern(S, pid, m.id, m.x || {})) return this.verteile(); break;
+      case 'plan': if (!E.planWahl(S, pid, m.k ? String(m.k) : null)) return this.verteile(); break;
+      case 'schritt': if (!E.planSchritt(S, pid)) return this.verteile(); break;
       case 'stab': E.setStab(S, pid, m.k, +m.n); break;
       case 'ev': if (!E.antwort(S, pid, m.id, m.a || {})) return this.verteile(); break;
       case 'stimme': E.stimme_(S, pid, m.id, m.v); break;
@@ -112,13 +115,14 @@ export class Host {
   close() { clearInterval(this.tick); this.net?.close(); }
 }
 
+// Ein Prüffall ist nicht öffentlich, Pläne gegen das Grundgesetz erst recht nicht.
 // Was ein Spieler sehen darf: Kasse, laufende Vorhaben, Personal und Ergebnisse der anderen bleiben geheim. Das Innenleben der Bevölkerung kennt niemand.
 export function sicht(S, pid) {
-  const V = { ...S }; for (const k of ['rng', 'dyn', 'volkSeed', 'ideal', 'letzte', 'gewesen', 'leer', 'reg']) delete V[k];
+  const V = { ...S }; for (const k of ['rng', 'dyn', 'volkSeed', 'ideal', 'letzte', 'gewesen', 'leer', 'reg', 'volkT']) delete V[k];
   if (S.parties && S.phase !== 'ende') {
     const me = E.party(S, pid);
-    V.parties = S.parties.map(p => { const { _aus, grund, groll, leichen, ...q } = p; if (p.id === pid) return q; const s = me && ((me.sieht[p.id] || 0) >= S.woche || me.stab.analyse >= 3) && S.woche; return { ...q, money: s ? p.money : null, proj: s ? p.proj.map(v => ({ id: v.id, k: v.k, x: { l: v.x.l, t: v.x.t, q: v.x.q }, w: v.w, rest: v.rest })) : [], belegt: p.proj.length, stab: null, mat: {}, sieht: {}, ereignis: [], post: [], daten: null, ziel: null, spot: null, prep: 0, kraft: null, einig: Math.round(p.einig / 10) * 10, schulung: 0, sperre: {}, wort: undefined, nahg: undefined, durchblick: !!s }; });
+    V.parties = S.parties.map(p => { const { _aus, grund, groll, leichen, frech, nul, ...q } = p; if (p.id === pid) return q; Object.assign(q, { ex: 0, hitze: 0, exg: undefined, tricks: [], fans: 0, gegner: 0, vs: p.vs === 1 ? 0 : p.vs, vsw: 0, plan: p.plan && !E.PLAENE[p.plan.k].gegen ? p.plan : null }); const s = me && ((me.sieht[p.id] || 0) >= S.woche || me.stab.analyse >= 3) && S.woche; return { ...q, money: s ? p.money : null, proj: s ? p.proj.map(v => ({ id: v.id, k: v.k, x: { l: v.x.l, t: v.x.t, q: v.x.q }, w: v.w, rest: v.rest })) : [], belegt: p.proj.length, stab: null, mat: {}, sieht: {}, ereignis: [], post: [], daten: null, ziel: null, spot: null, prep: 0, kraft: null, einig: Math.round(p.einig / 10) * 10, schulung: 0, sperre: {}, wort: undefined, reden: undefined, nahg: undefined, durchblick: !!s }; });
     V.deals = S.deals?.filter(d => d.von === pid || d.an === pid); V.zusagen = S.zusagen?.filter(d => d.p === pid || d.fuer === pid);
-  } else if (S.parties) V.parties = S.parties.map(({ _aus, grund, groll, leichen, ...q }) => q);
+  } else if (S.parties) V.parties = S.parties.map(({ _aus, grund, groll, leichen, frech, nul, ...q }) => q);
   return JSON.parse(JSON.stringify(V));
 }

@@ -16,7 +16,7 @@ export const TOUR = {
   einladen: [['.einladung', 'Schick deinen Freunden diesen Code. Im selben WLAN reicht der QR-Code, auch fürs iPhone.'], ['.showruf', 'Der Rundgang läuft auf allen Handys gleichzeitig. So lernt ihr das Spiel zusammen.']],
   verhandeln: [['.mehrheit', 'Ihr dürft eine Regierung bilden. Dafür braucht ihr 316 Sitze.'], ['.liste', 'Fragt Parteien, die eurem Programm nahe sind.'], ['.stapel', 'Ministerien und Zugeständnisse machen ein Ja wahrscheinlicher. Ihr habt drei Versuche.']],
   angebot: [['.angebot', 'Mitregieren bringt Einfluss und Ministerien. Läuft es schlecht im Land, trifft es aber auch euch.']],
-  kanzler: [['.staatk', 'Hier seht ihr eure Regierung. Steigt der Druck auf 100, zerbricht sie.'], ['.planenk', 'Unter „Politik“ findet ihr jetzt Gesetze, Sofortprogramme und Bürgerdialoge.']],
+  kanzler: [['.staatk', 'Hier seht ihr eure Regierung. Steigt der Druck auf 100, zerbricht sie.'], ['.planenk', 'Unter „Politik“ findet ihr jetzt Gesetze, Sofortprogramme und Bürgerdialoge. Und euer großer Plan rückt näher.']],
   opposition: [['.staatk', 'Das ist die Regierung. Je mehr Druck, desto eher gibt es Neuwahlen.'], ['.planenk', 'Unter „Politik“ findet ihr Anfragen, Debatten und das Misstrauensvotum.']],
 };
 

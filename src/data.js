@@ -107,7 +107,7 @@ export const EIGENE_FARBEN = ['#D7263D','#E46A1A','#E0B400','#6B8E23','#2E8B57',
 
 // ---------- Spitzenkandidatur ----------
 export const PROFIL = {
-  rede:    { name: 'Redetalent', kann: 'Kundgebungen und Talkshows wirken stärker' },
+  rede:    { name: 'Redetalent', kann: 'Reden und Talkshows wirken stärker' },
   fach:    { name: 'Fachkopf', kann: 'Baut Kompetenz schneller auf' },
   nah:     { name: 'Nah bei den Leuten', kann: 'Haustür und Infostände bringen mehr' },
   medien:  { name: 'Medienprofi', kann: 'Presse wirkt stärker, weniger Patzer' },
@@ -193,7 +193,10 @@ export const LAENGEN = {
   endlos: { name: 'Endlos', info: 'bis ihr aufhört', wochen: 30, amt: 48, wahlen: 999 },
 };
 // ki: wie oft und wie gründlich KI-Parteien planen, streu: wie sehr sie danebenliegen, geld: ihre Einnahmen
-export const STUFEN = { leicht: { name: 'Leicht', ki: .4, streu: 1.3, geld: .8 }, normal: { name: 'Normal', ki: .62, streu: .7, geld: 1 }, schwer: { name: 'Schwer', ki: .92, streu: .3, geld: 1.15 } };
+// zug: wie viele Vorhaben eine KI-Partei pro Woche anstoßen darf. feind: wie oft euch Gegner das Leben schwer machen
+export const STUFEN = {
+  leicht: { name: 'Leicht', ki: .36, zug: 1, streu: 1.3, geld: .75, eig: 1.2, feind: .5, info: 'Zum Reinkommen. Die anderen machen viele Fehler.' }, normal: { name: 'Normal', ki: .6, zug: 1, streu: .75, geld: .95, eig: 1.05, feind: 1, info: 'Die anderen planen mit. Fehler kosten euch Stimmen.' },
+  schwer: { name: 'Schwer', ki: .92, zug: 1.3, streu: .35, geld: 1.2, eig: .95, feind: 1.5, info: 'Starke Gegner, viel Gegenwind, wenig Geld.' }, hart: { name: 'Hart', ki: 1, zug: 1.9, streu: .15, geld: 1.5, eig: .85, feind: 2.1, info: 'Alle nehmen euch ins Visier, sobald ihr wachst.' } };
 export const STARTS = { klein: ['Kleine Partei', 'etwa 4 Prozent'], gleich: ['Alle gleich', 'gleiche Ausgangslage'] };
 export const SZENEN = {
   keller: { name: 'Bei null anfangen', desc: 'Unter einem Prozent, kaum Geld, kein Büro.', ico: 'keller' },

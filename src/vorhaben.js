@@ -2,8 +2,9 @@
 // felder: was man festlegt (l Land, t Thema, g Zielgruppe, q Partei, n Umfang, ton, ort, gesetz, m Ministerium, kurs, text)
 // akt: Anteil der Aktiven im Land, die gebunden sind. kraft: was es die Spitzenkandidatin oder den Spitzenkandidaten an Energie kostet
 import { LAENDER } from './karte.js';
+import { KAND } from './staat.js';
 
-export const KATS = { ort: 'Vor Ort', medien: 'Medien', partei: 'Partei', gegner: 'Gegner', politik: 'Politik' };
+export const KATS = { ort: 'Vor Ort', medien: 'Medien', partei: 'Partei', gegner: 'Gegner', politik: 'Politik', tricks: 'Tricks' };
 export const UMFANG = ['Klein', 'Mittel', 'Groß'], TON = { sach: 'Sachlich', nah: 'Nahbar', kritik: 'Kritisch' }, ORTE = { platz: 'Marktplatz', halle: 'Halle' };
 export const LK_SUMME = Object.values(LAENDER).reduce((a, l) => a + l.ew, 0);
 const lf = l => l === '*' ? 13 : LAENDER[l] ? .35 + LAENDER[l].ew / 9 : 1; // '*' heißt bundesweit
@@ -11,7 +12,10 @@ export const VORHABEN = {
   // ---- Vor Ort
   stand:   { kat: 'ort', name: 'Infostände', w: 3, akt: .25, felder: ['l', 't'], kosten: x => 7 * lf(x.l), desc: 'Tische in Fußgängerzonen, Flyer und Gespräche. Gut die Hälfte der Leute bekommt so etwas mit.', gut: 'Wenn man euch in einem Land noch kaum kennt.' },
   tuer:    { kat: 'ort', name: 'Haustür\u00ADwahlkampf', w: 4, akt: .5, felder: ['l', 't'], kosten: x => 5 * lf(x.l), desc: 'Eure Aktiven klingeln. Das ändert selten Meinungen, bringt aber eigene Leute zur Wahl.', gut: 'In den letzten Wochen, dort wo ihr schon stark seid.' },
-  rede:    { kat: 'ort', name: 'Kundgebung', w: 2, akt: .2, kraft: 20, felder: ['l', 't', 'ort'], kosten: x => 26 + 14 * lf(x.l) + (x.ort === 'halle' ? 30 : 0), desc: 'Großer Auftritt eurer Spitze. Begeistert Anhänger und bringt Lokalpresse.', gut: 'Vor einer Landtagswahl. Auf dem Marktplatz kommen mehr, aber das Wetter muss mitspielen.' },
+  rede:    { kat: 'ort', name: 'Rede halten', w: 1, akt: .2, kraft: 16, lang: 700, felder: ['l', 't', 'ort', 'teile', 'text', 'q?'], kosten: x => 14 + 9 * lf(x.l) + (x.ort === 'halle' ? 25 : 0), desc: 'Der große Auftritt eurer Spitze. Schreibt ihr die Rede selbst und trefft den Ton, wirkt sie am stärksten.', gut: 'Vor einer Landtagswahl. Eine richtig gute Rede geht danach durchs ganze Land.' },
+  sprech:  { kat: 'ort', name: 'Mit Leuten reden', w: 1, kraft: 9, felder: ['l'], kosten: () => 3, desc: 'Ihr geht durch die Straßen und jemand spricht euch an. Was ihr antwortet, spricht sich herum.', gut: 'Wenn das Geld knapp ist. Achtet darauf, wen ihr vor euch habt.' },
+  kandidat:{ kat: 'ort', name: 'Kandidatur fürs Land', w: 1, felder: ['l', 'kand'], kosten: x => KAND[Object.keys(KAND)[x.kand ?? 0]].kosten, desc: 'Stellt jemanden auf, der in einem Land regieren soll. Gewinnt ihr die Landtagswahl, stellt ihr damit den Regierungschef.', gut: 'Ab zwölf Wochen vor der Landtagswahl, wo ihr nah dran seid.' },
+  mpauf:   { kat: 'ort', name: 'Euer Landeschef tritt auf', w: 2, felder: ['l', 't'], kosten: () => 14, desc: 'Euer Regierungschef im Land übernimmt den Auftritt. Das schont die Kraft eurer Spitze.', gut: 'Wenn er oder sie beliebt ist.' },
   plakate: { kat: 'ort', name: 'Plakate', w: 0, akt: .35, felder: ['l', 'n', 't'], kosten: x => 14 * (x.l === '*' ? LK_SUMME : LAENDER[x.l]?.ew || 5) * [.5, 1, 2.2][x.n ?? 1] + 4, desc: 'Fast alle sehen sie. Erlaubt sind sie erst in den letzten acht Wochen vor der Wahl, dann hängen sie bis zum Schluss.', gut: 'Um kurz vor der Wahl präsent zu bleiben. Überzeugen allein tun sie nicht.' },
   buero:   { kat: 'ort', name: 'Regionalbüro', w: 5, felder: ['l'], kosten: x => 28 + 22 * lf(x.l), desc: 'Bleibt dauerhaft und kostet 3 T€ Miete pro Woche. Mehr Aktive, stärkere Aktionen im Land.', gut: 'Früh. Bis es sich lohnt, vergehen Monate.' },
   // ---- Medien
@@ -29,6 +33,8 @@ export const VORHABEN = {
   training:{ kat: 'partei', name: 'Medientraining', w: 2, kraft: 4, felder: [], kosten: () => 15, desc: 'Bereitet eure Spitze auf Talkshow und TV-Duell vor.', gut: 'Zwei bis acht Wochen vor dem TV-Duell.' },
   klausur: { kat: 'partei', name: 'Klausurtagung', w: 1, felder: [], kosten: () => 14, desc: 'Tür zu, Handys aus. Bringt Geschlossenheit und neue Energie.', gut: 'Nach Streit oder anstrengenden Wochen.' },
   parteitag:{ kat: 'partei', name: 'Parteitag', w: 5, kraft: 10, felder: ['t', 'kurs'], kosten: (x, p) => 70 + (p?.poll || 5) * 6, desc: 'Schließt die Reihen und bringt ein Thema groß in die Medien. Nur hier könnt ihr das Programm ändern.', gut: 'Etwa drei Monate vor der Wahl.' },
+  abgrenz: { kat: 'partei', name: 'Extremisten rauswerfen', w: 2, felder: [], kosten: () => 6, desc: 'Ihr schließt aus, wer gegen die Demokratie hetzt. Kostet harte Anhänger und etwas Geschlossenheit.', gut: 'Bevor der Verfassungsschutz genauer hinsieht.' },
+  klage:   { kat: 'partei', name: 'Gegen die Einstufung klagen', w: 6, felder: [], kosten: () => 40, desc: 'Ein Gericht prüft, ob der Verfassungsschutz recht hat. Verliert ihr, reden wieder alle darüber.', gut: 'Nur, wenn ihr vorher aufgeräumt habt.' },
   // ---- Gegner
   beob:    { kat: 'gegner', name: 'Gegner beobachten', w: 3, felder: ['q'], kosten: () => 18, desc: 'Reden, Abstimmungen und Finanzen auswerten. Findet Widersprüche und zeigt die Strategie.', gut: 'Bevor ihr jemanden kritisiert. Belege machen Kritik glaubwürdig.' },
   kontrast:{ kat: 'gegner', name: 'Kontrast\u00ADkampagne', w: 2, felder: ['q', 't', 'n'], kosten: x => [50, 160, 480][x.n ?? 1], desc: 'Stellt eure Position der des Gegners gegenüber. Sachlich, aber deutlich.', gut: 'Bei einem Thema, bei dem man euch mehr zutraut.' },
@@ -40,9 +46,20 @@ export const VORHABEN = {
   ausschuss:{ kat: 'politik', name: 'Untersuchungsausschuss', w: 10, felder: [], kosten: () => 10, desc: 'Ein Viertel der Abgeordneten muss ihn wollen. Zehn Wochen lang steht die Regierung unter Druck.', gut: 'Wenn die Regierung schon wackelt.' },
   petition:{ kat: 'politik', name: 'Unterschriften sammeln', w: 4, akt: .3, felder: ['l', 't'], kosten: x => 6 * lf(x.l), desc: 'Eine Petition zu eurem Thema. Geht auch ohne Sitze im Bundestag und zwingt andere, darüber zu reden.', gut: 'Bei einem Thema, das vielen auf den Nägeln brennt.' },
   verband: { kat: 'politik', name: 'Verband treffen', w: 2, kraft: 8, felder: ['g'], kosten: () => 4, desc: 'Gespräche mit Gewerkschaften, Kammern oder Sozialverbänden. Ihr erfahrt, was der Gruppe wichtig ist. Oft wollen sie danach eine Zusage.', gut: 'Bevor ihr eine Gruppe gezielt ansprecht.' },
+  werbe:   { kat: 'politik', name: 'Für den großen Plan werben', w: 3, kraft: 6, felder: ['n'], kosten: x => [55, 150, 430][x.n ?? 1], desc: 'Veranstaltungen, Anzeigen und Gespräche, bis die Menschen eure große Idee gut finden.', gut: 'Früh. Bis die Hälfte dahintersteht, dauert es Monate.' },
+  brinit:  { kat: 'politik', name: 'Gesetz über den Bundesrat', w: 3, felder: ['gesetz'], kosten: () => 0, desc: 'Wer ein Land regiert, kann ein Gesetz einbringen, auch ohne Sitz im Bundestag.', gut: 'Wenn ihr stark in den Ländern seid.' },
+  umbau:   { kat: 'politik', name: 'Kontrolle ausbauen', w: 3, kraft: 8, felder: ['saeule'], kosten: () => 25, desc: 'Ihr greift nach Gerichten, Medien oder Behörden. Das bricht das Grundgesetz und ruft viele auf den Plan.', gut: 'Nur für euren Plan. Der Verfassungsschutz und die Gerichte wehren sich.' },
+  widerstand:{ kat: 'politik', name: 'Widerstand organisieren', w: 2, akt: .3, kraft: 10, felder: ['l'], kosten: () => 18, desc: 'Geheime Treffen, Flugblätter, Streiks. Bei 100 fällt das Regime. Fliegt ihr auf, wird es teuer.', gut: 'Je mehr Parteien mitmachen, desto schneller geht es.' },
   demo:    { kat: 'politik', name: 'Demonstration', w: 2, akt: .4, felder: ['l', 't'], kosten: () => 24, desc: 'Je unzufriedener die Menschen, desto mehr kommen. Setzt die Regierung unter Druck.', gut: 'Bei einem Thema, das gerade viele wütend macht.' },
   misstrauen:{ kat: 'politik', name: 'Misstrauensvotum', w: 2, felder: [], kosten: () => 0, desc: 'Mit 316 Stimmen übernehmt ihr sofort das Kanzleramt. Scheitert es, schadet es euch.', gut: 'Nur wenn ihr die Stimmen wirklich habt.' },
   dialog:  { kat: 'politik', name: 'Bürgerdialog', w: 2, kraft: 8, felder: ['l'], kosten: () => 20, desc: 'Minister stellen sich den Fragen vor Ort. Nimmt Druck von der Regierung.', gut: 'Wenn die Unzufriedenheit steigt.' },
   sofort:  { kat: 'politik', name: 'Sofortprogramm', w: 4, felder: ['m'], kosten: () => 0, desc: 'Euer Ministerium packt ein Problem an. Kostet die Staatskasse.', gut: 'Wo die Werte am schlechtesten sind.' },
   vertrauen:{ kat: 'politik', name: 'Vertrauensfrage', w: 1, felder: [], kosten: () => 0, desc: 'Ihr löst den Bundestag auf. In acht Wochen wird neu gewählt.', gut: 'Wenn eure Umfragen besser sind als eure Mehrheit.' },
+  // ---- Tricks: wirken stark, können aber auffliegen
+  stimmung:{ kat: 'tricks', name: 'Stimmung anheizen', w: 3, risiko: 1, felder: ['t', 'n'], kosten: x => [35, 110, 340][x.n ?? 1], desc: 'Kurze, wütende Botschaften überall. Wer ohnehin so denkt, jubelt. Alle anderen werden zu Gegnern.', gut: 'Wenn euer Thema gerade viele aufregt. Zu oft macht es euch radikal.' },
+  mikro:   { kat: 'tricks', name: 'Jedem etwas versprechen', w: 2, risiko: 2, felder: ['t'], kosten: () => 90, desc: 'Jede Gruppe sieht im Netz genau das Versprechen, das ihr gefällt. Auch wenn sie sich widersprechen.', gut: 'Kurz vor der Wahl, wenn kaum noch jemand nachrechnet.' },
+  schoen:  { kat: 'tricks', name: 'Zahlen schönen', w: 1, risiko: 2, kraft: 5, felder: ['t'], kosten: () => 12, desc: 'Eine Studie, die besser klingt, als sie ist. Faktenprüfer lesen mit.', gut: 'Wenn man euch bei einem Thema wenig zutraut und ihr es eilig habt.' },
+  geruecht:{ kat: 'tricks', name: 'Gerücht streuen', w: 1, risiko: 3, felder: ['q'], kosten: () => 20, desc: 'Etwas Unbewiesenes über einen Gegner. Fliegt es auf, trifft es euch doppelt.', gut: 'Eigentlich nie. Manche tun es trotzdem.' },
+  geschenk:{ kat: 'tricks', name: 'Wahlgeschenk', w: 2, risiko: 1, felder: ['g'], kosten: () => 0, desc: 'Geld aus der Staatskasse für eine Gruppe, die ihr braucht. Alle anderen fragen, wer das bezahlt.', gut: 'Wenn ihr regiert und die Umfragen fallen.' },
 };
+export const RISIKO = ['', 'Kleines Risiko', 'Fliegt leicht auf', 'Hohes Risiko'];

@@ -43,61 +43,73 @@ export function neuesGedaechtnis(S) { const P = S.parties.length, z = v => Array
 const B_NAH = 7.4, B_KOMP = 2.1;
 const wbuf = new Float64Array(8);
 function nutzen(S, m, i, out, att) { // Nutzen jeder Partei für einen Menschen
-  const D = S.dyn, P = D.P, reg = S.reg?.[m.l]; let ws = 0; for (let t = 0; t < 8; t++) { wbuf[t] = m.s[t] * (.45 + .55 * att[t]); ws += wbuf[t]; }
+  const D = S.dyn, P = D.P, reg = S.reg?.[m.l], mp = S._mp?.[m.l]; let ws = 0; for (let t = 0; t < 8; t++) { wbuf[t] = m.s[t] * (.45 + .55 * att[t]); ws += wbuf[t]; }
   for (let p = 0; p < P; p++) {
     const q = S.parties[p], o = i * P + p, pos = q._pos, ko = q._komp; let d = 0, k = 0;
     for (let t = 0; t < 8; t++) { d += wbuf[t] * Math.abs(m.x[t] - pos[t]); k += wbuf[t] * ko[t]; }
-    out[p] = B_NAH * (1 - d / ws / 4) + B_KOMP * (k / ws / 100 - .5) + (q._aus || 0) + (reg ? reg[p] : 0) + .02 * D.lang[o] + .024 * D.kurz[o] + 1.15 * (q.glaub - 50) / 50 + .55 * (q.einig - 60) / 50 + (D.bind[i] === p ? D.fest[i] * 1.9 : 0) + q._amt * ((S.zufr[m.g] - 48) / 50) + 1.35 * Math.log(Math.max(4, D.kennt[o]) / 100);
+    out[p] = B_NAH * (q._nk ? q._nm + (1 - d / ws / 4 - q._nm) * q._nk : 1 - d / ws / 4) + B_KOMP * (k / ws / 100 - .5) + (q._aus || 0) + (reg ? reg[p] : 0) + .02 * D.lang[o] + .024 * D.kurz[o] + 1.15 * (q.glaub - 50) / 50 + .55 * (q.einig - 60) / 50 + (D.bind[i] === p ? D.fest[i] * 1.9 : 0) + q._amt * ((S.zufr[m.g] - 48) / 50) + 1.35 * Math.log(Math.max(4, D.kennt[o]) / 100) + (D.bind[i] === p ? 0 : q._vs) + (mp && mp[0] === p ? mp[1] : 0);
   }
 }
+// Manche Programme spalten die Bevölkerung stärker als andere. Damit daraus weder ein Vorteil noch ein Nachteil wird, streut die Nähe bei jeder Partei gleich weit:
+// Das Programm entscheidet, WER zu einer Partei passt, aber nicht, wie groß sie werden kann.
+const STREU = .095;
+function naehe(S, att) { const M = menschen(S); for (const p of S.parties) { let m = 0, q = 0, w = 0; for (const x of M) { let d = 0, ws = 0; for (let t = 0; t < 8; t++) { const g = x.s[t] * (.45 + .55 * att[t]); ws += g; d += g * Math.abs(x.x[t] - p._pos[t]); } const v = 1 - d / ws / 4; m += v * x.n; q += v * v * x.n; w += x.n; } m /= w; p._nm = m; p._nk = clamp(STREU / Math.sqrt(Math.max(1e-6, q / w - m * m)), .55, 1.9); } }
 export function vorbereiten(S) { // Zwischenwerte für die schnelle Rechnung
-  for (const p of S.parties) { p._pos = TK.map(t => p.pos[t]); p._komp = TK.map(t => p.komp[t]); p._amt = !S.gov ? 0 : S.gov.kanzler === p.id ? 1.5 : S.gov.partner.includes(p.id) ? .9 : -.35; }
+  for (const p of S.parties) { p._pos = TK.map(t => p.pos[t]); p._komp = TK.map(t => p.komp[t]); p._amt = !S.gov ? 0 : S.gov.kanzler === p.id ? 1.5 : S.gov.partner.includes(p.id) ? .9 : -.35; p._vs = [0, 0, -.3, -.75][p.vs || 0]; } // Wer als Verdachtsfall gilt, verliert vor allem Menschen, die ihn nicht fest unterstützen
+  if (S.norm) naehe(S, TK.map(t => S.themen[t] / 12.5));
+  S._mp = {}; for (const l of LK) { const s = S.states[l], i = s.mp ? S.parties.findIndex(p => p.id === s.holder) : -1; if (i >= 0) S._mp[l] = [i, clamp((s.mp.pop - 46) / 50, -.5, .7) * .9]; } // beliebte Landeschefs ziehen ihre Partei mit
   return TK.map(t => S.themen[t] / 12.5);
 }
-export function aufraeumen(S) { for (const p of S.parties) { delete p._pos; delete p._komp; delete p._amt; } }
+export function aufraeumen(S) { for (const p of S.parties) { delete p._pos; delete p._komp; delete p._amt; delete p._vs; delete p._nk; delete p._nm; } delete S._mp; }
 export function umfrage(S) { // Länder- und Bundeswerte, Werte je Gruppe, Wahlbeteiligung
-  const M = menschen(S), D = S.dyn, P = D.P, att = vorbereiten(S), u = new Float64Array(P), L = {}, G = Object.fromEntries(GK.map(g => [g, new Float64Array(P + 1)])), bund = new Float64Array(P + 1), bek = new Float64Array(P); let bet = 0;
+  const M = menschen(S), D = S.dyn, P = D.P, att = vorbereiten(S), u = new Float64Array(P), L = {}, G = Object.fromEntries(GK.map(g => [g, new Float64Array(P + 1)])), bund = new Float64Array(P + 1), bek = new Float64Array(P), fan = new Float64Array(P), geg = new Float64Array(P); let bet = 0;
   for (const l of LK) L[l] = new Float64Array(P + 1);
   for (let i = 0; i < N; i++) {
-    const m = M[i]; nutzen(S, m, i, u, att); let mx = -1e9; for (let p = 0; p < P; p++) if (u[p] > mx) mx = u[p];
-    let sum = Math.exp((S.leer - mx) * 1.15) * .06; for (let p = 0; p < P; p++) { u[p] = Math.exp((u[p] - mx) * 1.15); sum += u[p]; bek[p] += D.kennt[i * P + p] * m.n; }
+    const m = M[i]; nutzen(S, m, i, u, att); let av = 0; for (let p = 0; p < P; p++) av += (D.lang[i * P + p] - (S.parties[p].nul || 0)) / P; let mx = -1e9; for (let p = 0; p < P; p++) if (u[p] > mx) mx = u[p];
+    let sum = Math.exp((S.leer - mx) * 1.15) * .06; for (let p = 0; p < P; p++) { u[p] = Math.exp((u[p] - mx) * 1.15); sum += u[p]; const la = D.lang[i * P + p]; bek[p] += D.kennt[i * P + p] * m.n; if (D.bind[i] === p && (D.fest[i] > .4 || la > 26)) fan[p] += m.n; else if (la - (S.parties[p].nul || 0) - av < -10 && D.kennt[i * P + p] > 38) geg[p] += m.n; } // harte Anhänger und harte Gegner. nul: Unbekanntheit am Anfang ist noch keine Ablehnung
     const geht = clamp(.5 + .42 * m.i + .05 * (mx - S.leer), .3, .97); bet += geht * m.n;
     for (let p = 0; p <= P; p++) { const a = p < P ? u[p] / sum : Math.exp((S.leer - mx) * 1.15) * .06 / sum, v = a * Math.min(1, geht * (p < P ? 1 + .3 * (S.states[m.l].mob[S.parties[p].id] || 0) * (1.15 - m.i) : 1)); L[m.l][p] += v; G[m.g][p] += v * m.n; bund[p] += v * m.n; }
   }
   const proz = a => { const s = a.reduce((x, y) => x + y, 0) || 1; return Object.fromEntries(S.parties.map((p, i) => [p.id, 100 * a[i] / s])); };
   aufraeumen(S);
-  return { bund: proz(bund), land: Object.fromEntries(LK.map(l => [l, proz(L[l])])), gruppe: Object.fromEntries(GK.map(g => [g, proz(G[g])])), bekannt: Object.fromEntries(S.parties.map((p, i) => [p.id, bek[i]])), beteiligung: 100 * bet };
+  return { bund: proz(bund), land: Object.fromEntries(LK.map(l => [l, proz(L[l])])), gruppe: Object.fromEntries(GK.map(g => [g, proz(G[g])])), bekannt: Object.fromEntries(S.parties.map((p, i) => [p.id, bek[i]])), fans: Object.fromEntries(S.parties.map((p, i) => [p.id, 100 * fan[i]])), gegner: Object.fromEntries(S.parties.map((p, i) => [p.id, 100 * geg[i]])), beteiligung: 100 * bet };
 }
 
 // Jede Haltung stößt bei den einen auf Zustimmung und bei den anderen auf Ablehnung. Damit keine politische Richtung von Haus aus
 // im Vorteil ist, wird der Durchschnitt über alle Menschen herausgerechnet: Das Programm entscheidet, WER sich angesprochen fühlt.
-const mit = new Map(), HALT = (x, t, s, pos) => { const v = clamp(1 - Math.abs(x - pos) / 1.45, -1.25, 1) * Math.min(1.9, s); return v; };
-function mittel(S, ti, pos) { const k = S.volkSeed + '_' + ti + '_' + Math.round(pos * 4); if (mit.has(k)) return mit.get(k); if (mit.size > 400) mit.clear(); let a = 0; for (const m of menschen(S)) { const v = HALT(m.x[ti], ti, m.s[ti], pos); a += (v > 0 ? v * .78 : v * 1.05) * m.n; } mit.set(k, a); return a; }
+const mit = new Map(), HALT = (x, tl, s, pos) => clamp(1 - Math.abs(x - pos) / tl, -1.25, 1) * Math.min(1.9, s), schnitt = (S, ti, pos, tl) => { let a = 0; for (const m of menschen(S)) { const v = HALT(m.x[ti], tl, m.s[ti], pos); a += (v > 0 ? v * .78 : v * 1.05) * m.n; } return a; };
+// Bei jeder Haltung fühlen sich gleich viele Menschen angesprochen. Dafür wird ausgerechnet, wie weit der Kreis der Zustimmung reicht
+const ZIEL = .1; function weite(S, ti, pos) { if (!S.norm) return 1.45; const k = 'w' + S.volkSeed + '_' + ti + '_' + Math.round(pos * 4); if (mit.has(k)) return mit.get(k); let a = .5, b = 5; for (let i = 0; i < 14; i++) { const c = (a + b) / 2; schnitt(S, ti, pos, c) < ZIEL ? a = c : b = c; } const r = clamp((a + b) / 2, .8, 3.6); mit.set(k, r); return r; }
+function mittel(S, ti, pos, tl) { const k = S.volkSeed + '_' + ti + '_' + Math.round(pos * 4) + (S.norm || ''); if (mit.has(k)) return mit.get(k); if (mit.size > 700) mit.clear(); const a = schnitt(S, ti, pos, tl); mit.set(k, a); return a; }
+function abstand(S, ti, pos) { if (!S.norm) return 1; const k = 'a' + S.volkSeed + '_' + ti + '_' + pos; if (mit.has(k)) return mit.get(k); let a = 0; for (const m of menschen(S)) a += Math.abs(m.x[ti] - pos) * m.n; mit.set(k, a); return a; } // Angriffe treffen jede Partei im Schnitt gleich hart
 // ---------- Botschaften ----------
 // b: { p Absender, t Thema, pos Haltung 1..5, q Ziel eines Angriffs, kanal, l Land, g Zielgruppe, reich 0..1, kraft, art:{angriff,persoenlich,fakten,naehe,versprechen,laut} }
 // nur: Prognose ohne Wirkung (schaut sich nur eine Stichprobe an). Gibt zurück, wie es ankam.
 export function wirke(S, b, nur, r = Math.random) {
   const M = menschen(S), D = S.dyn, P = D.P, pi = S.parties.findIndex(p => p.id === b.p), p = S.parties[pi], qi = b.q ? S.parties.findIndex(x => x.id === b.q) : -1, q = S.parties[qi], ti = TK.indexOf(b.t), A = b.art || {}, pos = b.pos ?? p.pos[b.t] ?? 3;
   const bruch = b.t && Math.abs(pos - p.pos[b.t]) >= 1.25 ? .5 : 1, wind = clamp(1 - (p.poll - 20) / 34, .2, 1), kr = b.kraft ?? 1, kp = b.t ? p.komp[b.t] : 50, glaub = (.5 + .5 * p.glaub / 100 + (kp - 50) / 170) * bruch, lz = b.halt ?? .25, wichtig = b.t ? .62 + .38 * Math.min(2.2, S.themen[b.t] / 12.5) : 1;
-  const mitte = ti >= 0 ? mittel(S, ti, pos) : 0, E = { gesehen: 0, gut: 0, mies: 0, sum: 0, stimmen: [], gruppe: {} }, best = [];
+  const tl = ti >= 0 ? weite(S, ti, pos) : 1.45, mitte = ti >= 0 ? mittel(S, ti, pos, tl) : 0, fern = ti >= 0 && q ? abstand(S, ti, q.pos[b.t]) : 1, E = { gesehen: 0, gut: 0, mies: 0, sum: 0, stimmen: [], gruppe: {} }, best = [];
   for (let i = 0; i < N; i += nur ? 4 : 1) {
     const m = M[i]; if (b.l && m.l !== b.l) continue;
     let e = (b.reich ?? .3) * (b.kanal ? m.m[b.kanal] : 1) * (b.kanal === 'tuer' || b.kanal === 'strasse' ? 1 : .55 + .75 * m.i) * (b.g ? m.g === b.g ? 1.7 : .3 : 1); if (!nur) e *= .6 + r() * .8; e = Math.min(1, e); if (e < .01) continue;
     const o = i * P + pi, eigen = D.bind[i] === pi, fremd = D.bind[i] >= 0 && !eigen ? D.fest[i] : 0; let d = 0, warum = 'egal';
-    if (ti >= 0) { const nah = clamp(1 - Math.abs(m.x[ti] - pos) / 1.45, -1.25, 1), v = nah * Math.min(1.9, m.s[ti]); d = ((v > 0 ? v * glaub : v * 1.05) - mitte + .24 * glaub) * wichtig; warum = nah > .35 ? (glaub < .62 ? 'zweifel' : 'einig') : nah < -.25 ? 'dagegen' : 'egal'; } else d = .35 * glaub;
+    if (ti >= 0) { const nah = clamp(1 - Math.abs(m.x[ti] - pos) / tl, -1.25, 1), v = nah * Math.min(1.9, m.s[ti]); d = ((v > 0 ? v * glaub : v * 1.05) - mitte + .24 * glaub) * wichtig; warum = nah > .35 ? (glaub < .62 ? 'zweifel' : 'einig') : nah < -.25 ? 'dagegen' : 'egal'; } else d = .35 * glaub;
     if (A.fakten) d += A.fakten * (m.i - .42) * .5; if (A.naehe) { d += A.naehe * (.42 - .25 * m.k) * (d > -.5 ? 1 : .3); if (d > .5 && A.naehe > .6 && i % 3 === 0) warum = 'nah'; }
+    if (A.persoenlich && !q) { d -= A.persoenlich * (.75 + .6 * m.k); if (m.k > .4) warum = 'fies'; } if (A.luft) d -= A.luft * .5;
+    if (A.hoffnung) d += A.hoffnung * (.34 - .22 * m.k) * (d > -.5 ? 1 : .2);
+    if (A.angst) { const z = ti >= 0 ? clamp(1 - Math.abs(m.x[ti] - pos) / tl, -1.25, 1) : 0; d += A.angst * (z > .25 ? .62 * (1.35 - .6 * m.i) : z < -.1 ? -.8 : .16 - .5 * m.k); if (z < -.1) warum = 'hetze'; else if (z > .25 && i % 2) warum = 'wut'; } // Angst und Wut verstärken, was Menschen ohnehin denken: Eigene jubeln, andere wenden sich ab
     if (A.versprechen) { const x = A.versprechen * (.5 - m.k) * .9; d += x; if (x < -.18) warum = 'versprechen'; } if (A.laut) { d -= A.laut * m.k * .5; if (m.k > .6 && A.laut > .5) warum = 'laut'; }
     if (A.angriff && q) { // Angriff: trifft den Gegner, kostet aber selbst Sympathie
-      const treu = D.bind[i] === qi ? D.fest[i] : 0, sitzt = A.angriff * (.7 + .5 * (A.fakten || 0) + (b.material || 0) * .22) * (1 - treu * .8) * clamp(.55 + (kp - q.komp[b.t || TK[0]]) / 120 + (ti >= 0 ? (Math.abs(m.x[ti] - q.pos[b.t]) - 1) * .3 : 0), .1, 1.5), rueck = A.angriff * (.2 + 1.15 * (A.persoenlich || 0)) * (1 + treu * 1.6) * (.6 + m.k * .5);
+      const treu = D.bind[i] === qi ? D.fest[i] : 0, sitzt = A.angriff * (.7 + .5 * (A.fakten || 0) + (b.material || 0) * .22) * (1 - treu * .8) * clamp(.55 + (kp - q.komp[b.t || TK[0]]) / 120 + (ti >= 0 ? (Math.abs(m.x[ti] - q.pos[b.t]) - fern) * .3 : 0), .1, 1.5), rueck = A.angriff * (.2 + 1.15 * (A.persoenlich || 0)) * (1 + treu * 1.6) * (.6 + m.k * .5);
       d -= rueck; if (rueck > .75) warum = 'fies'; else if (sitzt > .75 && d > 0) warum = 'recht';
       if (!nur) { const oq = i * P + qi, x = -11 * e * sitzt * kr; D.kurz[oq] = r1(clamp(D.kurz[oq] + x * .7, -100, 100)); D.lang[oq] = r1(clamp(D.lang[oq] + x * .3, -100, 100)); } E.ziel = (E.ziel || 0) - 11 * e * sitzt * kr * m.n;
     }
     d *= d > 0 ? 1 - .72 * fremd : eigen ? 1 - .55 * D.fest[i] : 1; const voll = d > 0 ? D.lang[o] + .5 * D.kurz[o] : -D.lang[o] - .5 * D.kurz[o], x = 13 * e * d * kr * (voll > 0 ? Math.max(.12, 1 - voll / 62) : 1) * (d > 0 ? wind : 1); // Wer schon überzeugt ist, lässt sich kaum noch mehr überzeugen. Und je größer eine Partei, desto stärker der Gegenwind (wind)
    
-    E.gesehen += e * m.n; if (d > .12) E.gut += e * m.n; else if (d < -.12) E.mies += e * m.n; E.sum += x * m.n; E.gruppe[m.g] = (E.gruppe[m.g] || 0) + x * m.n / GROUPS[m.g].w;
+    E.gesehen += e * m.n; if (d > .12) E.gut += e * m.n; else if (d < -.12) E.mies += e * m.n; E.sum += x * m.n; if (x > 0) E.plus = (E.plus || 0) + x * m.n; E.gruppe[m.g] = (E.gruppe[m.g] || 0) + x * m.n / GROUPS[m.g].w;
     if (!nur) { D.kurz[o] = r1(clamp(D.kurz[o] + x * (1 - lz), -100, 100)); D.lang[o] = r1(clamp(D.lang[o] + x * lz, -100, 100)); D.kennt[o] = r1(Math.min(99, D.kennt[o] + e * 13 * kr * (1 - D.kennt[o] / 100))); if (Math.abs(x) > 1.2) best.push([i, x, warum]); }
   }
-  const f = nur ? 4 : 1, g = E.gesehen || 1; E.gutP = Math.round(100 * E.gut / g); E.miesP = Math.round(100 * E.mies / g); E.gesehen *= f; E.sum *= f; if (E.ziel) E.ziel *= f; if (bruch < 1) E.bruch = 1;
+  const f = nur ? 4 : 1, g = E.gesehen || 1; E.gutP = Math.round(100 * E.gut / g); E.miesP = Math.round(100 * E.mies / g); E.gesehen *= f; E.sum *= f; if (E.plus) E.plus *= f; if (E.ziel) E.ziel *= f; if (bruch < 1) E.bruch = 1;
   if (!nur) { best.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])); const top = best.slice(0, 40), nimm = z => { const L = top.filter(x => z ? x[1] > 0 : x[1] < 0); return L.length && L[Math.floor(r() * Math.min(12, L.length))]; }; for (const x of [nimm(E.gut >= E.mies), nimm(E.gut < E.mies), nimm(E.gut >= E.mies)]) if (x && !E.stimmen.some(s => s.i === x[0])) E.stimmen.push({ i: x[0], w: x[2], gut: x[1] > 0 }); }
   return E;
 }
@@ -107,6 +119,8 @@ export function vorwurf(S, id, schwer, { heuchelei = 0, abwehr = 1, reich = .7, 
   for (let i = 0; i < N; i++) { const m = M[i], o = i * D.P + pi, e = reich * (.4 + .7 * m.i) * (.6 + r() * .8), treu = D.bind[i] === pi ? D.fest[i] : 0, x = -34 * schwer * (1 + heuchelei * .5) * e * (1 - .75 * treu) * (.55 + m.k * .7) * abwehr; D.kurz[o] = r1(clamp(D.kurz[o] + x * .55, -100, 100)); D.lang[o] = r1(clamp(D.lang[o] + x * .45, -100, 100)); E.sum += x * m.n; best.push([i, x, treu > .5 ? 'treu' : heuchelei ? 'heuchelei' : 'skandal']); }
   best.sort((a, b) => a[1] - b[1]); const t = best.find(x => x[2] === 'treu'); for (const x of [best[Math.floor(r() * 25)], t]) if (x) E.stimmen.push({ i: x[0], w: x[2], gut: x[2] === 'treu' }); return E;
 }
+// Zuspitzen spaltet: Wer euch mag, mag euch mehr. Wer euch nicht mag, wird zum Gegner. x negativ: beruhigt
+export function polar(S, id, x, { l } = {}) { const M = menschen(S), D = S.dyn, pi = S.parties.findIndex(p => p.id === id); for (let i = 0; i < N; i++) { if (l && M[i].l !== l) continue; const o = i * D.P + pi, v = D.lang[o], n = D.bind[i] === pi || v > 14 ? x : v < -5 ? -1.15 * x : -.12 * Math.abs(x); D.lang[o] = r1(clamp(v + n, -100, 100)); if (D.bind[i] === pi && x > 0) D.fest[i] = Math.round(Math.min(.9, D.fest[i] + .008 * x) * 100) / 100; } }
 export function geste(S, id, wert, { l, g, halt = .3, w = 'geste', reich = .6, r = Math.random } = {}) { // Handlung ohne Thema, zum Beispiel ein Besuch oder eine Entschuldigung
   const M = menschen(S), D = S.dyn, pi = S.parties.findIndex(p => p.id === id), E = { stimmen: [], sum: 0 }, L = [];
   for (let i = 0; i < N; i++) { const m = M[i]; if (l && m.l !== l || g && m.g !== g) continue; const o = i * D.P + pi, x = wert * reich * (.6 + r() * .8) * (wert > 0 ? 1.25 - .6 * m.k : .6 + .8 * m.k); D.kurz[o] = r1(clamp(D.kurz[o] + x * (1 - halt), -100, 100)); D.lang[o] = r1(clamp(D.lang[o] + x * halt, -100, 100)); D.kennt[o] = r1(Math.min(99, D.kennt[o] + Math.abs(wert) * reich * .25 * (1 - D.kennt[o] / 100))); E.sum += x * m.n; L.push(i); }
