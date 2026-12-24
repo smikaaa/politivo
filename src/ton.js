@@ -1,13 +1,24 @@
-// Politivo – Musik und Geräusche. Alles wird live im Handy erzeugt, es gibt keine Tondateien.
+// Politivo – Musik und Geräusche. Hintergrund ist ein Lied („Away“ von Patrick Patrikios), in der Wahlnacht und bei den Geräuschen wird alles live erzeugt.
 import { laden, sichern } from './host.js';
 
 let ctx = null, aus = null, musikG, tonG, hall, echo, rausch, takt = null, schritt = 0, naechste = 0, stimmung = 'start', ziel = 'start';
 export const ton = { musik: true, geraeusche: true, ...(laden('politivo.ton') || {}) };
+// ---------- Das Lied ----------
+let lied = null, blende = null;
+const liedSoll = () => ton.musik && ziel !== 'wahl' && ctx?.state === 'running' && document.visibilityState !== 'hidden';
+function liedStart() { // erst beim ersten Tippen auspacken, das spart Zeit beim Öffnen
+  const M = globalThis.POLITIVO_MUSIK; if (lied || !M) return; const b = atob(M), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+  lied = new Audio(URL.createObjectURL(new Blob([a], { type: 'audio/mp4' }))); lied.loop = true; lied.volume = 0; globalThis.POLITIVO_MUSIK = null;
+}
+function liedStand() { // weich ein- und ausblenden; vor der Wahl läuft es eine Spur schneller
+  if (!lied) return; const an = liedSoll(); lied.playbackRate = ziel === 'heiss' ? 1.05 : 1; if (an && lied.paused) lied.play().catch(() => {}); if (blende) return;
+  blende = setInterval(() => { const z = liedSoll() ? .85 : 0, v = lied.volume + Math.max(-.07, Math.min(.05, z - lied.volume)); lied.volume = Math.max(0, Math.min(1, v)); if (Math.abs(z - lied.volume) < .01 || lied.volume === 1 && z) { clearInterval(blende); blende = null; if (!z) lied.pause(); } }, 60);
+}
 const LAUT = .62, hz = n => 440 * 2 ** ((n - 69) / 12), rnd = Math.random;
 
-export function setTon(x) { Object.assign(ton, x); sichern('politivo.ton', ton); if (ctx) { musikG.gain.setTargetAtTime(ton.musik ? LAUT : 0, ctx.currentTime, .15); tonG.gain.setTargetAtTime(ton.geraeusche ? 1.1 : 0, ctx.currentTime, .03); } }
+export function setTon(x) { Object.assign(ton, x); sichern('politivo.ton', ton); if (ctx) { musikG.gain.setTargetAtTime(ton.musik ? LAUT : 0, ctx.currentTime, .15); tonG.gain.setTargetAtTime(ton.geraeusche ? 1.1 : 0, ctx.currentTime, .03); } liedStand(); }
 export function start() { // Browser erlauben Ton erst nach dem ersten Tippen
-  if (ctx) { if (ctx.state === 'suspended' && document.visibilityState !== 'hidden') ctx.resume(); return; }
+  if (ctx) { if (ctx.state === 'suspended' && document.visibilityState !== 'hidden') ctx.resume().then(liedStand); else if (lied?.paused && liedSoll()) liedStand(); return; }
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
   try { ctx = new AC({ latencyHint: 'playback' }); } catch { return; }
   aus = ctx.createDynamicsCompressor(); aus.threshold.value = -12; aus.ratio.value = 6; aus.attack.value = .004; aus.release.value = .18; aus.connect(ctx.destination);
@@ -17,10 +28,10 @@ export function start() { // Browser erlauben Ton erst nach dem ersten Tippen
   hall = ctx.createConvolver(); hall.buffer = b; const hg = ctx.createGain(); hg.gain.value = .3; hall.connect(hg).connect(musikG);
   echo = ctx.createDelay(1); echo.delayTime.value = .36; const fb = ctx.createGain(); fb.gain.value = .3; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200; echo.connect(lp).connect(fb).connect(echo); lp.connect(musikG);
   rausch = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); { const d = rausch.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; }
-  naechste = ctx.currentTime + .15; takt = setInterval(plane, 60);
+  naechste = ctx.currentTime + .15; takt = setInterval(plane, 60); liedStart(); ctx.onstatechange = liedStand; liedStand();
 }
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.visibilityState === 'hidden') ctx.suspend(); else ctx.resume(); });
-export const setStimmung = s => { ziel = s; };
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.visibilityState === 'hidden') { lied?.pause(); ctx.suspend(); } else ctx.resume().then(liedStand); });
+export const setStimmung = s => { if (s === ziel) return; ziel = s; liedStand(); };
 
 // ---------- Klänge ----------
 function huelle(t, a, d, v, nach) { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(nach); return g; }
@@ -44,7 +55,7 @@ function plane() {
   if (!ctx || ctx.state !== 'running') return; if (naechste < ctx.currentTime - .5) naechste = ctx.currentTime + .1;
   while (naechste < ctx.currentTime + .28) {
     if (schritt % 16 === 0 && stimmung !== ziel) { stimmung = ziel; schritt = 0; teilNr = 0; }
-    if (ton.musik) spiele(schritt, naechste); const s = 60 / ART[stimmung].bpm / 4; naechste += schritt % 2 ? s * .92 : s * 1.08; schritt++; if (schritt >= 128) { schritt = 0; teilNr++; }
+    if (ton.musik && (!lied || stimmung === 'wahl')) spiele(schritt, naechste); const s = 60 / ART[stimmung].bpm / 4; naechste += schritt % 2 ? s * .92 : s * 1.08; schritt++; if (schritt >= 128) { schritt = 0; teilNr++; }
   }
 }
 function spiele(i, t) {
@@ -96,6 +107,11 @@ export const sfx = {
   punkt: G((t, n = 0) => osz('triangle', hz(60 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36][n % 16]), t, .09, .13, tonG)),
   tusch: G(t => { [[60, 64, 67], [60, 64, 67], [65, 69, 72], [67, 72, 76]].forEach((c, i) => c.forEach(n => osz('sawtooth', hz(n), t + [0, .16, .32, .56][i], i === 3 ? .9 : .13, .075, tonG, null, .01))); zisch(t + .56, .9, .14, tonG, 'highpass', 6000); }),
   buh: G(t => folge(t, [58, 57, 56, 51], .26, .15, 'sawtooth', .3)),
+  buhkurz: G(t => { osz('sawtooth', 220, t, .14, .13, tonG, 130); }),
+  klatschen: G(t => { for (let i = 0; i < 16; i++) zisch(t + i * .055 + rnd() * .03, .035, .16 + rnd() * .1, tonG, 'bandpass', 1300 + rnd() * 1300, 1.1); folge(t, [72, 76, 79], .07, .1); }),
+  platsch: G(t => { zisch(t, .09, .5, tonG, 'bandpass', 700, .8, 300); osz('sine', 260, t, .13, .5, tonG, 70); zisch(t + .1, .22, .16, tonG, 'highpass', 2600); }),
+  stempel: G(t => { osz('sine', 130, t, .12, .6, tonG, 55); zisch(t, .07, .4, tonG, 'lowpass', 900); osz('triangle', 880, t + .16, .1, .12, tonG, 1175); }),
+  emo: G((t, e) => e === 'lachen' ? folge(t, [79, 76, 79, 76], .08, .12) : e === 'heulen' ? osz('triangle', 700, t, .5, .14, tonG, 300) : e === 'klatschen' ? folge(t, [84, 88], .06, .1) : (zisch(t, .08, .35, tonG, 'bandpass', 600, .8, 250), osz('sine', 240, t, .1, .35, tonG, 80))),
   tick: G(t => osz('square', 1400, t, .02, .07, tonG)),
   // Urni „spricht“: ein kurzer Piep pro Silbe, die Tonhöhe hängt vom Buchstaben ab
   urni: G((t, z = 'a') => { const n = 74 + [0, 2, 4, 7, 9, 12][(z.charCodeAt(0) || 0) % 6]; osz('square', hz(n), t, .045, .05, tonG, hz(n + 1.500)); osz('triangle', hz(n), t, .06, .13, tonG, hz(n + 2)); }),

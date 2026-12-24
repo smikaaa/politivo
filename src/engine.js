@@ -1,7 +1,8 @@
 // Politivo – Spielregeln. Reine Logik ohne Oberfläche, läuft nur auf dem Handy des Gastgebers.
-import { TOPICS, TOPIC_KEYS as TK, GROUPS, GROUP_KEYS as GK, INDICATORS, IND_KEYS as IK, REAL, TRAITS, AUFTRAG, VOLL, TAKTIK, ABT, ABT_KOSTEN, LAWS,
+import { TOPICS, TOPIC_KEYS as TK, GROUPS, GROUP_KEYS as GK, INDICATORS, IND_KEYS as IK, REAL, AUFTRAG, TAKTIK, ABT, ABT_KOSTEN, LAWS,
   EVENTS, CARDS, DUELL, BR_THEMEN, MONATE, LAENGEN, STUFEN, SITZE } from './data.js';
 import { LAENDER, LAND_KEYS as LK, EW_SUMME } from './karte.js';
+import { STAERKEN, ARTEN, EINSATZ, KANAL, TONART, SPRUECHE, CHALLENGE, PREISE, SZENEN } from './spass.js';
 
 export const clamp = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 const r1 = x => Math.round(x * 10) / 10;
@@ -39,7 +40,7 @@ function isolation(S) { // nahe Partner und Abstand zu allen zusammen
 
 // ---------- Lobby ----------
 export function createLobby(settings, code) {
-  return { v: 3, app: 'politivo', id: uid(), code, rng: (Math.random() * 2 ** 31) | 0, phase: 'lobby', round: 0,
+  return { v: 4, app: 'politivo', id: uid(), code, rng: (Math.random() * 2 ** 31) | 0, phase: 'lobby', round: 0,
     settings: { laenge: 'normal', stufe: 'normal', start: 'klein', zahl: 7, timer: 0, ...settings }, players: [], chat: [] };
 }
 
@@ -60,6 +61,7 @@ export function startGame(S) {
     for (const t of TK) { ideal[t] = clamp(Math.round((g.ideal[t] + (rnd(S) - .5) * 2.4) * 2) / 2, 1, 5); sal[t] = r1(g.sal[t] * (.75 + rnd(S) * .5)); }
     return { id, w: g.w / 1.1, ideal, sal, ind: g.ind, sat: 48, sup: {} };
   });
+  for (const g of S.groups) geschmack(S, g);
   S.land = Object.fromEntries(IK.map(i => [i, Math.round(38 + rnd(S) * 16)]));
   S.policy = Object.fromEntries(TK.map(t => [t, 3]));
   S.heat = Object.fromEntries(TK.map(t => [t, 0]));
@@ -73,50 +75,60 @@ export function startGame(S) {
   }));
   S.ltTakt = takt;
   // Stärke der KI-Parteien wird ausgelost: keine Partei hat einen eingebauten Vorteil
-  const ki = S.parties.filter(p => !p.human), stark = shuffle(S, [84, 76, 62, 52, 44, 40, 36, 34, 32].slice(0, ki.length)), heim = shuffle(S, LK);
+  const ki = S.parties.filter(p => !p.human), arten = shuffle(S, Object.keys(STAERKEN)); ki.forEach((p, i) => p.stil = arten[i % arten.length]);
+  const stark = shuffle(S, [84, 76, 62, 52, 44, 40, 36, 34, 32].slice(0, ki.length)), heim = shuffle(S, LK);
   ki.forEach((p, i) => {
-    p.trait = pick(S, Object.keys(TRAITS));
     if (set.start === 'gleich') p.aw = 45; else { p.aw = Math.round(stark[i] * STUFEN[set.stufe].start); p.members = 8000 + p.aw * 900; p.money = 90 + p.aw; }
     for (const l of LK) p.praes[l] = r1(.4 + rnd(S) * 1.4 * (p.aw / 60));
     for (const l of heim.splice(0, 2)) { p.praes[l] = r1(3.5 + rnd(S) * 2); p.buero[l] = 1; }
   });
   for (const p of S.parties) if (p.human) { if (set.start === 'gleich') p.aw = 45; for (const l of LK) p.praes[l] = set.start === 'gleich' ? 1 : .3; }
-  Object.assign(S, { rel: {}, gov: null, pressure: 0, bills: [], wahlen: 0, wahlNr: 0, history: [], news: [], reports: {}, show: [], votes: [], election: null, neuwahl: false, mvSperre: 0, L, laws: [], phase: 'programm' });
+  Object.assign(S, { rel: {}, gov: null, pressure: 0, bills: [], wahlen: 0, wahlNr: 0, history: [], news: [], reports: {}, show: [], votes: [], election: null, neuwahl: false, mvSperre: 0, deals: [], pakte: {}, frei: [], zusagen: [], L, laws: [], phase: 'programm' });
   for (const p of S.parties) p.ready = !p.human;
 }
 
 function mkParty(id, b, pl) {
   return { id, key: b.key, kind: b.kind, short: b.short, name: b.name, color: b.color, human: !!pl, player: pl?.name || null, bot: false,
-    pos: { ...b.pos }, focus: [...b.focus], trait: null, money: 100, members: 6000, aw: 13, trust: 50, unity: 65,
+    pos: { ...b.pos }, focus: [...b.focus], stil: null, money: 100, members: 6000, aw: 13, trust: 50, unity: 65,
     bond: Object.fromEntries(GK.map(g => [g, 0])), knows: [], points: 0, seats: 0, pct: 0, poll: 0, last: 0, ready: false, plan: null, card: null, cards: [], shield: false,
-    praes: {}, buero: {}, hand: [], fallen: [], akten: {}, abt: Object.fromEntries(Object.keys(ABT).map(a => [a, 0])), mission: null, sperre: 0, extraKarten: 0, wandel: 0,
-    stats: { gesetze: 0, kanzler: 0, best: 0, kaempfe: 0, akten: 0, laender: 0 } };
+    praes: {}, buero: {}, hand: [], fallen: [], akten: {}, abt: Object.fromEntries(Object.keys(ABT).map(a => [a, 0])), mission: null, wissen: {}, letzte: {}, sperre: 0, extraKarten: 0, wandel: 0,
+    stats: { gesetze: 0, kanzler: 0, best: 0, kaempfe: 0, akten: 0, laender: 0, volltreffer: 0, challenges: 0, verrat: 0, streiche: 0 } };
 }
+// Geschmack der Wählergruppen: geheim und in jeder Partie anders. Nach jeder Bundestagswahl ändern sich drei Gruppen
+function geschmack(S, g) { const k = shuffle(S, Object.keys(KANAL)), t = shuffle(S, Object.keys(TONART)); g.mag = { k: k[0], k2: k[1], t: t[0], t2: t[1] }; }
+export const lerne = (p, g, kanal, ton) => { const w = p.wissen[g.id] ??= { k: {}, t: {} }; if (kanal) w.k[kanal] = g.mag.k === kanal ? 2 : g.mag.k2 === kanal ? 1 : 0; if (ton) w.t[ton] = g.mag.t === ton ? 2 : g.mag.t2 === ton ? 1 : 0; };
 function applyTrait(S, p) {
-  if (p.trait === 'basis') p.members = Math.round(p.members * 1.5 + 2000);
-  if (p.trait === 'finanz') p.money += 60;
-  if (p.trait === 'serioes') p.trust += 14;
-  if (p.trait === 'daten') { p.abt.daten = 1; p.knows = shuffle(S, GK).slice(0, 3); }
+  if (p.stil === 'dieb') p.money += 30;
+  if (p.stil === 'trick') p.fallen.push('dementi');
+  if (p.stil === 'schlau') for (const g of shuffle(S, S.groups).slice(0, 2)) { lerne(p, g, g.mag.k, g.mag.t); p.knows.push(g.id); }
 }
 
-export function setProgramm(S, id, { pos, focus, trait, heimat }) {
+export function setProgramm(S, id, { pos, focus, stil, heimat }) {
   const p = party(S, id); if (S.phase !== 'programm' || !p) return;
   for (const t of TK) p.pos[t] = clamp(Math.round(+pos?.[t] || 3), 1, 5);
   p.focus = [...new Set((focus || []).filter(t => TK.includes(t)))].slice(0, 3);
   for (const t of TK) if (p.focus.length < 3 && !p.focus.includes(t)) p.focus.push(t);
-  p.trait = TRAITS[trait] ? trait : 'basis'; p.heimat = LAENDER[heimat] ? heimat : pick(S, LK);
+  p.stil = STAERKEN[stil] ? stil : 'trick'; p.heimat = LAENDER[heimat] ? heimat : pick(S, LK);
   p.ready = true;
   if (S.parties.every(x => x.ready)) begin(S);
 }
+function szenario(S) { // Herausforderungen für Einzelspieler
+  const z = S.settings.szenario, me = S.parties[0]; if (!SZENEN[z]) return;
+  if (z === 'keller') { me.aw = 6; me.members = 700; me.money = 30; me.buero = {}; me.praes[me.heimat] = 1; }
+  if (z === 'pleite') { me.money = 0; me.sparsam = .5; }
+  if (z === 'chaos') for (const p of S.parties) p.mehrKarten = 2;
+  if (z === 'halunken') S.parties.slice(1).forEach((p, i) => p.stil = ['trick', 'dieb', 'hart'][i % 3]);
+}
 function begin(S) {
-  for (const p of S.parties) { if (p.human) { p.praes[p.heimat] = 4; p.buero[p.heimat] = 1; } applyTrait(S, p); p.base = ausgleich(S, p); p.vort = Math.log(LK.reduce((a, l) => a + LAENDER[l].ew * Math.exp(vorOrtThema(S, l, p)), 0) / EW_SUMME); }
-  isolation(S);
+  for (const p of S.parties) { if (p.human) { p.praes[p.heimat] = 4; p.buero[p.heimat] = 1; } applyTrait(S, p); p.base = ausgleich(S, p) + (FEIN[p.key] || 0); p.vort = Math.log(LK.reduce((a, l) => a + LAENDER[l].ew * Math.exp(vorOrtThema(S, l, p)), 0) / EW_SUMME); }
+  szenario(S); isolation(S);
   for (const a of S.parties) for (const b of S.parties) if (a.id < b.id) S.rel[rk(a.id, b.id)] = Math.round((1.3 - dist(a, b) + a.iso + b.iso) * 18);
+  if (S.settings.szenario === 'alle') for (const p of S.parties) if (!p.human) S.rel[rk(p.id, S.parties[0].id)] = -65;
   calcSupport(S, 1); S.parties.forEach(p => p.last = p.poll);
   for (const l of LK) S.states[l].holder = fuehrt(S, l);
   for (const p of S.parties) { p.mission = neueMission(S, p); ziehe(S, p, 4); }
   S.history.push({ r: 0, m: 'Start', p: polls(S) });
-  S.restMonate = S.L.kampagne;
+  S.restMonate = S.settings.szenario === 'blitz' ? 3 : S.L.kampagne;
   newMonth(S);
 }
 const polls = S => Object.fromEntries(S.parties.map(p => [p.id, r1(p.poll)]));
@@ -133,13 +145,13 @@ function ziehe(S, p, n) {
   const topf = Object.keys(TAKTIK).flatMap(k => { const T = TAKTIK[k]; if (T.wer === 'reg' && !isGov(S, p.id) || T.wer === 'opp' && (!S.gov || isGov(S, p.id))) return []; return Array(T.n).fill(k); });
   for (let i = 0; i < n && p.hand.length < HAND; i++) { let k = pick(S, topf); if (p.hand.some(c => c.k === k)) k = pick(S, topf); p.hand.push({ i: S.round * 100 + p.hand.length * 7 + Math.floor(rnd(S) * 1e6), k }); }
 }
-export const karteKosten = (p, k) => Math.round(TAKTIK[k].cost * (p.abt.medien >= 2 ? .7 : 1));
-export const kartenMax = p => p.abt.medien >= 3 ? 3 : 2;
+export const karteKosten = (p, k) => Math.round(TAKTIK[k].cost * (p.abt.medien >= 2 ? .7 : 1) * (p.stil === 'trick' && TAKTIK[k].typ === 'angriff' ? .5 : 1));
+export const kartenMax = p => (p.abt.medien >= 3 ? 3 : 2) + (p.mehrKarten || 0);
 
 // ---------- Geheime Missionen ----------
 function neueMission(S, p) {
   const riv = [...S.parties].filter(q => q !== p).sort((a, b) => Math.abs(a.poll - p.poll) - Math.abs(b.poll - p.poll)), gross = pick(S, ['nw', 'by', 'bw', 'ni', 'he']), klein = pick(S, LK.filter(l => LAENDER[l].ew < 6 && S.states[l].holder !== p.id));
-  const a = [{ k: 'laender', n: Math.min(6, laenderVon(S, p.id).length + 2) }, { k: 'land', l: p.aw > 35 ? gross : klein }, { k: 'gruppe', g: pick(S, GK) }, { k: 'akte', n: p.stats.akten + 1 }, { k: 'bueros', n: Object.values(p.buero).reduce((x, y) => x + y, 0) + 3 }, { k: 'kaempfe', n: p.stats.kaempfe + 4 }, { k: 'vor', p: riv.find(q => q.poll > p.poll)?.id || riv[0].id }, { k: 'umfrage', n: Math.max(8, Math.round(p.poll + 6)) }].filter(m => m.k !== p.mission?.k && !erfuellt(S, p, m));
+  const a = [{ k: 'laender', n: Math.min(6, laenderVon(S, p.id).length + 2) }, { k: 'land', l: p.aw > 35 ? gross : klein }, { k: 'gruppe', g: pick(S, GK) }, { k: 'akte', n: p.stats.akten + 1 }, { k: 'bueros', n: Object.values(p.buero).reduce((x, y) => x + y, 0) + 3 }, { k: 'kaempfe', n: p.stats.kaempfe + 4 }, { k: 'vor', p: riv.find(q => q.poll > p.poll)?.id || riv[0].id }, { k: 'umfrage', n: Math.max(8, Math.round(p.poll + 6)) }, { k: 'volltreffer', n: p.stats.volltreffer + 2 }, { k: 'streiche', n: p.stats.streiche + 5 }, { k: 'challenges', n: p.stats.challenges + 2 }].filter(m => m.k !== p.mission?.k && !erfuellt(S, p, m));
   return pick(S, a) || { k: 'kaempfe', n: p.stats.kaempfe + 4 };
 }
 export function stand(S, p, m = p.mission) { // [erreicht, nötig]
@@ -149,7 +161,7 @@ export function stand(S, p, m = p.mission) { // [erreicht, nötig]
     case 'gruppe': { const g = S.groups.find(x => x.id === m.g); return [S.parties.every(q => q === p || g.sup[q.id] < g.sup[p.id]) ? 1 : 0, 1]; }
     case 'akte': return [p.stats.akten, m.n];
     case 'bueros': return [Object.values(p.buero).reduce((x, y) => x + y, 0), m.n];
-    case 'kaempfe': return [p.stats.kaempfe, m.n];
+    case 'kaempfe': case 'volltreffer': case 'streiche': case 'challenges': return [p.stats[m.k], m.n];
     case 'vor': return [p.poll > (party(S, m.p)?.poll || 0) ? 1 : 0, 1];
     case 'umfrage': return [Math.floor(p.poll), m.n];
   }
@@ -166,6 +178,8 @@ export function fit(S, g, p) { // 0..1: wie gut passt das Programm zur Gruppe
 // Ausgleich: Jedes Startprogramm hat über alle Gruppen gerechnet dieselbe Zugkraft. Das Programm entscheidet,
 // WER euch wählt und mit wem ihr koalieren könnt, aber keine politische Richtung ist von Haus aus im Vorteil.
 const BETA = 5.2;
+// Feinausgleich aus Tausenden Testpartien: gleicht aus, dass manche Programme leichter Partner finden als andere, damit jede Partei gleich oft gewinnt.
+const FEIN = { gruene: .002, fdp: .023, volt: .009, bsw: .077, linke: .025, union: -.06, afd: -.011, spd: -.012, tier: .011, fw: -.054 };
 const ausgleich = (S, p) => Math.log(S.groups.reduce((a, g) => a + g.w * Math.exp(BETA * fit(S, g, p)), 0)) / BETA;
 export function weight(S, g, p) {
   let e = BETA * (fit(S, g, p) - (p.base ?? .7)) + 1.35 * (p.trust - 50) / 50 + .35 * (p.unity - 55) / 50 + .3 * p.bond[g.id];
@@ -210,18 +224,23 @@ function newMonth(S) {
   const ev = S.round === 1 ? 'ruhig' : pick(S, keys); S.evLast = [...(S.evLast || []), ev].slice(-9); S.event = ev;
   const E = EVENTS[ev]; for (const k in E.ind) S.land[k] = clamp(S.land[k] + E.ind[k], 3, 97);
   for (const t in E.heat) S.heat[t] = Math.min(1.8, S.heat[t] + E.heat[t]);
+  const mo = (S.round - 1) % 12, kalt = mo <= 1 || mo === 11; // Wettervorhersage je Land, sie stimmt meistens
+  for (const l of LK) { const z = rnd(S); S.states[l].wetter = z < (kalt ? .28 : .42) ? 'sonne' : z < .66 ? 'wolken' : kalt && z > .8 ? 'schnee' : 'regen'; }
+  S.challenge = S.round > 1 && S.restMonate > 1 && (S.round % 2 === 0 || S.settings.szenario === 'chaos') ? { k: pick(S, Object.keys(CHALLENGE).filter(k => k !== S.chLetzte)), seed: Math.floor(rnd(S) * 1e9) } : null; if (S.challenge) S.chLetzte = S.challenge.k;
+  S.deals = S.deals.filter(d => d.r >= S.round - 1); S.frei = S.frei.filter(f => f.r >= S.round); S.zusagen = S.zusagen.filter(z => z.r >= S.round);
   for (const p of S.parties) {
     if (S.restMonate === 1) p.card = 'duell';
-    else if (S.round > 1 && rnd(S) < .42) {
+    else if (S.round > 1 && rnd(S) < (S.challenge ? .3 : .75)) {
       const own = Object.keys(CARDS).filter(k => cardOk(S, p, CARDS[k]) && !p.cards.includes(k)), special = own.filter(k => CARDS[k].wann);
       p.card = special.length && rnd(S) < .5 ? pick(S, special) : pick(S, own.length ? own : Object.keys(CARDS).filter(k => !CARDS[k].wann));
       p.cards = [...p.cards, p.card].slice(-14);
     } else p.card = null;
-    if (S.round > 1) ziehe(S, p, 2 + (amt(S, p, 'wirtschaft') ? 1 : 0) + p.extraKarten);
+    if (S.round > 1) ziehe(S, p, 2 + (amt(S, p, 'wirtschaft') ? 1 : 0) + p.extraKarten + (p.mehrKarten || 0));
     p.extraKarten = 0; p.plan = null; p.ready = !p.human || p.bot;
   }
   calcSat(S, .25);
   S.kiPlan = {}; for (const p of S.parties) if (!p.human || p.bot) S.kiPlan[p.id] = aiPlan(S, p);
+  if (S.round > 1) for (const p of S.parties) if (p.human && !p.bot && rnd(S) < .34) kiAngebot(S, p);
 }
 
 export function teamsOf(S, p, plan) { return Math.max(1, 3 + (p.abt.basis >= 1 ? 1 : 0) + (p.abt.basis >= 3 ? 1 : 0) + (amt(S, p, 'arbeit') ? 1 : 0) - p.sperre - (p.unity < 28 ? 1 : 0)) + 2 * (plan?.karten || []).filter(c => p.hand.find(h => h.i === c.i)?.k === 'extra').length; }
@@ -236,17 +255,22 @@ export function canDo(S, p, a) {
   }
   return !!AUFTRAG[a];
 }
-export const bueroKosten = (S, p) => Math.round(AUFTRAG.buero.cost * (amt(S, p, 'wohnen') ? .5 : 1));
-export const teamKosten = (S, p, t) => (t.o === 'buero' ? bueroKosten(S, p) : AUFTRAG[t.o]?.cost || 0) + (t.voll ? VOLL : 0);
-export const abtKosten = (p, a) => ABT_KOSTEN[p.abt[a]] ?? null;
+export const bueroKosten = (S, p) => Math.round(AUFTRAG.buero.cost * (amt(S, p, 'wohnen') ? .5 : 1) * (p.stil === 'bau' ? .67 : 1));
+export const teamKosten = (S, p, t) => (t.o === 'buero' ? bueroKosten(S, p) : AUFTRAG[t.o]?.cost || 0) + (t.o === 'wk' ? EINSATZ[t.geld] || 0 : 0);
+export const abtKosten = (p, a) => ABT_KOSTEN[p.abt[a]] == null ? null : Math.round(ABT_KOSTEN[p.abt[a]] * (p.stil === 'bau' ? .67 : 1));
 export function planKosten(S, p, plan) {
   let c = 0; for (const t of plan.teams || []) c += teamKosten(S, p, t);
   for (const x of plan.karten || []) { const h = p.hand.find(y => y.i === x.i); if (h) c += karteKosten(p, h.k); }
-  if (plan.bau) c += abtKosten(p, plan.bau) || 0;
+  if (plan.bau) c += abtKosten(p, plan.bau) || 0; if (plan.kamp) c += plan.kamp.geld;
   return c;
 }
-// Was ein Team mitbringt: Grundkraft, volle Kraft, Büro vor Ort, Ausbau
-export const kraft = (p, t, stufe = 1) => r1((2 + (t.voll ? 2 : 0) + .7 * (p.buero[t.s] || 0) + (p.abt.basis >= 2 ? .8 : 0) + (p.trait === 'basis' ? .5 : 0)) * stufe);
+// Wucht einer Aktion vor Ort: hängt an Wetter, Stadt oder Land, Geld, Büro und Ausbau. Zweimal dasselbe am selben Ort langweilt
+export function kraft(S, p, t, wetter = S.states[t.s].wetter, stufe = 1) {
+  if (t.o === 'buero') return r1((1 + .6 * (p.buero[t.s] || 0)) * stufe);
+  const a = LAENDER[t.s].art, nass = wetter === 'regen' || wetter === 'schnee', G = t.art === 'gegen' ? 0 : t.art === 'buehne' ? { sonne: 4.6, wolken: 3.2, regen: 1, schnee: .7 }[wetter] : t.art === 'grill' ? { land: 4, mix: 2.7, stadt: 1.2 }[a] * (nass ? .7 : 1) : t.art === 'party' ? { land: 1.1, mix: 2.7, stadt: 4.2 }[a] * (nass ? .8 : 1) : 2.4;
+  if (!G) return 0;
+  return r1((G * (p.letzte[t.s] === t.art && t.art !== 'tuer' ? .65 : 1) + [0, 1.6, 2.8][t.geld || 0] + .6 * (p.buero[t.s] || 0) + (p.abt.basis >= 2 ? .8 : 0)) * stufe);
+}
 
 export function lawOpts(S, topic) { return LAWS[topic].map((l, i) => ({ ...l, topic, lvl: i + 1, gilt: Math.abs(S.policy[topic] - (i + 1)) < .35 })); }
 
@@ -255,10 +279,12 @@ export function setPlan(S, id, plan) {
   p.plan = pruefe(S, p, plan); p.ready = true; return true;
 }
 function pruefe(S, p, plan) { // nur übernehmen, was erlaubt und bezahlbar ist
-  const N = { round: S.round, card: plan.card ?? null, votes: plan.votes || {}, law: plan.law || null, teams: [], karten: [], bau: null, kurs: null, zuend: null, raus: !!plan.raus };
+  const N = { round: S.round, card: plan.card ?? null, votes: plan.votes || {}, law: plan.law || null, kamp: null, spiel: null, teams: [], karten: [], bau: null, kurs: null, zuend: null, raus: !!plan.raus };
   const passt = () => planKosten(S, p, N) <= Math.max(0, p.money);
   if (plan.bau && ABT[plan.bau] && abtKosten(p, plan.bau) != null) { N.bau = plan.bau; if (!passt()) N.bau = null; }
   if (plan.kurs && TOPICS[plan.kurs.t] && plan.kurs.l >= 1 && plan.kurs.l <= 5) N.kurs = { t: plan.kurs.t, l: Math.round(plan.kurs.l) };
+  const k = plan.kamp; if (k && GROUPS[k.g] && TOPICS[k.t] && KANAL[k.k] && TONART[k.ton]) { N.kamp = { g: k.g, t: k.t, k: k.k, ton: k.ton, geld: clamp(Math.round((+k.geld || 10) / 10) * 10, 10, 80), text: String(k.text || '').replace(/[<>\u0000-\u001f]/g, '').slice(0, 42) }; while (!passt() && N.kamp.geld > 10) N.kamp.geld -= 10; if (!passt()) N.kamp = null; }
+  if (S.challenge && plan.spiel && PREISE[plan.spiel.preis]) N.spiel = { punkte: clamp(Math.round(+plan.spiel.punkte || 0)), preis: plan.spiel.preis, p: party(S, plan.spiel.p) && plan.spiel.p !== p.id ? plan.spiel.p : null };
   for (const x of plan.karten || []) {
     const h = p.hand.find(c => c.i === x.i), K = h && TAKTIK[h.k]; if (!K || N.karten.some(c => c.i === x.i) || N.karten.length >= kartenMax(p)) continue;
     if (K.ziel === 'partei' && (!party(S, x.p) || x.p === p.id) || K.ziel === 'land' && !LAENDER[x.s] || K.ziel === 'gruppe' && !GROUPS[x.g] || K.ziel === 'thema' && !TOPICS[x.t]) continue;
@@ -267,10 +293,10 @@ function pruefe(S, p, plan) { // nur übernehmen, was erlaubt und bezahlbar ist
   if (plan.zuend && p.akten[plan.zuend] >= 1 && N.karten.length < kartenMax(p)) N.zuend = plan.zuend;
   for (const t of plan.teams || []) {
     const A = AUFTRAG[t.o]; if (!A || !canDo(S, p, t.o) || N.teams.length >= teamsOf(S, p, N)) continue;
-    if (A.wo === 'land' && !LAENDER[t.s] || (t.o === 'stoer' || A.wo === 'partei') && (!party(S, t.p) || t.p === p.id) || A.wo === 'gesetz' && !LAWS[t.t]?.[t.l - 1] || A.wo === 'ressort' && S.gov?.min[t.m] !== p.id) continue;
+    if (A.wo === 'land' && !LAENDER[t.s] || t.o === 'wk' && !ARTEN[t.art] || A.wo === 'partei' && (!party(S, t.p) || t.p === p.id) || A.wo === 'gesetz' && !LAWS[t.t]?.[t.l - 1] || A.wo === 'ressort' && S.gov?.min[t.m] !== p.id) continue;
     if (['mv', 'gesetz', 'innen'].includes(t.o) && N.teams.some(x => x.o === t.o)) continue;
     if (t.o === 'buero' && (p.buero[t.s] || 0) + N.teams.filter(x => x.o === 'buero' && x.s === t.s).length >= 3) continue;
-    N.teams.push({ o: t.o, s: t.s, p: t.p, t: t.t, l: t.l, m: t.m, voll: !!t.voll }); if (!passt()) N.teams.pop();
+    N.teams.push({ o: t.o, s: t.s, p: t.p, t: t.t, l: t.l, m: t.m, art: t.art, geld: t.o === 'wk' ? clamp(Math.round(+t.geld || 0), 0, 2) : 0 }); if (!passt()) N.teams.pop();
   }
   return N;
 }
@@ -306,34 +332,80 @@ const effScore = (S, p, e) => {
 };
 const wahlNah = S => S.restMonate <= 3;
 export function rivale(S, p) { // wer steht im Weg?
+  if (S.settings.szenario === 'alle' && p !== S.parties[0]) return S.parties[0];
   return S.parties.filter(q => q !== p && !(isGov(S, p.id) && isGov(S, q.id))).sort((a, b) => (b.poll + (isGov(S, b.id) ? 5 : 0) - rel(S, p.id, b.id) / 25 - Math.abs(b.poll - p.poll) * .35) - (a.poll + (isGov(S, a.id) ? 5 : 0) - rel(S, p.id, a.id) / 25 - Math.abs(a.poll - p.poll) * .35))[0];
 }
+// Kampagne der KI: nutzt, was sie schon weiß, und probiert sonst aus
+function kiKampagne(S, p, geld) {
+  const g = [...S.groups].sort((a, b) => b.w * fit(S, b, p) * (.7 + rnd(S) * .6) - a.w * fit(S, a, p) * (.7 + rnd(S) * .6))[0], w = p.wissen[g.id] || { k: {}, t: {} }, wahl = (A, K) => { const gut = A.filter(x => K[x] === 2), ok = A.filter(x => K[x] === 1), neu = A.filter(x => K[x] == null); return gut.length ? gut[0] : ok.length && rnd(S) < .4 ? ok[0] : pick(S, neu.length ? neu : A); };
+  const ton = wahl(Object.keys(TONART), w.t); return { g: g.id, t: [...TK].sort((a, b) => Math.abs(g.ideal[a] - p.pos[a]) - Math.abs(g.ideal[b] - p.pos[b]) + (rnd(S) - .5) * 1.5)[0], k: wahl(Object.keys(KANAL), w.k), ton, geld: clamp(Math.round(geld / 10) * 10, 10, 60), text: pick(S, SPRUECHE[ton]) };
+}
+const besteArt = (S, p, l) => Object.keys(ARTEN).filter(a => a !== 'gegen').map(art => ({ art, k: kraft(S, p, { o: 'wk', s: l, art, geld: 0 }) * (.85 + rnd(S) * .3) })).sort((a, b) => b.k - a.k)[0].art;
+
+// ---------- Deals ----------
+export const frieden = (S, a, b) => (S.pakte[rk(a, b)] || 0) >= S.round;
+const fluessig = (S, p) => p.money - (p.ready && p.human && !p.bot && p.plan ? planKosten(S, p, p.plan) : 0);
+export function deal(S, von, x) { // x: {an, typ, geld, s, b}. geld > 0: wir zahlen
+  const p = party(S, von), q = party(S, x.an); if (S.phase !== 'monat' || !p || !q || p === q || !['ruhe', 'land', 'stimme'].includes(x.typ)) return null;
+  if (S.deals.filter(d => d.von === von && d.r === S.round).length >= 3 || x.typ === 'land' && !LAENDER[x.s] || x.typ === 'ruhe' && frieden(S, von, q.id)) return null;
+  const bill = x.typ === 'stimme' && S.bills.find(b => b.id === x.b); if (x.typ === 'stimme' && !bill) return null;
+  const d = { id: 'd' + S.round + '_' + S.deals.length + '_' + Math.floor(rnd(S) * 1e5), von, an: q.id, typ: x.typ, geld: clamp(Math.round(+x.geld || 0), -80, 80), s: x.s, b: x.b, st: 'offen', r: S.round }; if (d.geld > 0 && fluessig(S, p) < d.geld) return null;
+  S.deals.push(d); if (!q.human || q.bot) dealAntwort(S, d.id, q.id, dealWert(S, q, d) > 0); return d;
+}
+export function dealWert(S, q, d) { // >0: KI nimmt an
+  const p = party(S, d.von), r = rel(S, p.id, q.id) / 100, g = d.geld / 45, stur = { hart: -.25, stur: -.15, zock: .1, dieb: .15 * Math.sign(d.geld) }[q.stil] || 0;
+  if (d.typ === 'ruhe') return .1 + r * .6 + g + stur - (rivale(S, q) === p ? .35 : 0) + (rnd(S) - .5) * .2;
+  if (d.typ === 'land') return -.25 - LAENDER[d.s].ew / 26 - (S.states[d.s].holder === q.id ? .7 : 0) - q.praes[d.s] / 14 + r * .4 + g * 1.1 + stur + (rnd(S) - .5) * .2;
+  const b = S.bills.find(b => b.id === d.b); return b ? TENDENZ(S, q, b) * .8 + g + r * .3 + stur - .1 : -1;
+}
+export function dealAntwort(S, id, pid, ja) {
+  const d = S.deals.find(x => x.id === id && x.an === pid && x.st === 'offen'); if (!d || S.phase !== 'monat') return;
+  const p = party(S, d.von), q = party(S, d.an), zahlt = d.geld > 0 ? p : q; if (ja && Math.abs(d.geld) > fluessig(S, zahlt)) ja = false;
+  d.st = ja ? 'ja' : 'nein'; if (!ja) return; p.money -= d.geld; q.money += d.geld; addRel(S, p.id, q.id, 14);
+  if (d.typ === 'ruhe') S.pakte[rk(p.id, q.id)] = S.round + 2; if (d.typ === 'land') S.frei.push({ p: q.id, fuer: p.id, s: d.s, r: S.round }); if (d.typ === 'stimme') S.zusagen.push({ p: q.id, fuer: p.id, b: d.b, r: S.round });
+  for (const x of [p, q]) if (!x.human || x.bot) { S.kiPlan[x.id] = aiPlan(S, x); if (d.typ === 'stimme') S.kiPlan[x.id].votes[d.b] = x === q ? 'ja' : S.kiPlan[x.id].votes[d.b]; }
+}
+function kiAngebot(S, me) { // eine KI-Partei meldet sich von selbst
+  const L = S.parties.filter(p => (!p.human || p.bot) && !frieden(S, p.id, me.id)); if (!L.length) return; const p = rnd(S) < .5 ? rivale(S, me) : pick(S, L); if (!p || p.human && !p.bot || frieden(S, p.id, me.id)) return;
+  const typ = rnd(S) < .6 ? 'ruhe' : 'land', reich = p.money > 70, d = { id: 'k' + S.round + p.id, von: p.id, an: me.id, typ, geld: 0, st: 'offen', r: S.round };
+  if (typ === 'ruhe') d.geld = reich && rnd(S) < .5 ? 10 + 10 * Math.floor(rnd(S) * 3) : me.money > 40 ? -(10 + 10 * Math.floor(rnd(S) * 3)) : 0; else { const l = [...LK].sort((a, b) => me.praes[b] * p.praes[b] - me.praes[a] * p.praes[a])[Math.floor(rnd(S) * 2)]; if (!reich) return; d.s = l; d.geld = 20 + 10 * Math.floor(rnd(S) * 4); }
+  S.deals.push(d);
+}
+function verrat(S, p, q, show, log) { // Angriff trotz Waffenruhe
+  delete S.pakte[rk(p.id, q.id)]; p.stats.verrat++; addRel(S, p.id, q.id, -45); for (const x of S.parties) if (x !== p && x !== q) addRel(S, p.id, x.id, -7);
+  log(p, 'verrat', `${q.short} verraten`, apply(S, p, { trust: -8 }, {})); log(q, 'verrat', `Verrat durch ${p.short}`, apply(S, q, { trust: 3, unity: 5 }, {})); show.push({ k: 'verrat', von: p.id, ziel: q.id });
+}
+
 function aiPlan(S, p) {
-  const N = { round: S.round, card: null, votes: {}, law: null, teams: [], karten: [], bau: null, kurs: null, zuend: null }, gov = isGov(S, p.id), z = zufrieden(S), riv = rivale(S, p), r = x => x * (.65 + rnd(S) * .7);
+  const N = { round: S.round, card: null, votes: {}, law: null, teams: [], karten: [], bau: null, kurs: null, zuend: null, kamp: null, spiel: null }, gov = isGov(S, p.id), z = zufrieden(S), riv = rivale(S, p), r = x => x * (.65 + rnd(S) * .7);
   if (p.card === 'duell') N.card = [0, 1, 2].map(() => Math.floor(rnd(S) * 3));
   else if (p.card) { const o = CARDS[p.card].opts.map(o => effScore(S, p, o.eff) + (o.risk ? o.risk.p * effScore(S, p, o.risk.eff) : 0) + rnd(S) * 5); N.card = o.indexOf(Math.max(...o)); }
-  for (const b of S.bills) { const v = TENDENZ(S, p, b) + (rnd(S) - .5) * .35; N.votes[b.id] = v > .1 ? 'ja' : v < -.1 ? 'nein' : 'enth'; }
+  for (const b of S.bills) { const v = TENDENZ(S, p, b) + (rnd(S) - .5) * .35 + (S.zusagen.some(z => z.p === p.id && z.b === b.id) ? 3 : 0); N.votes[b.id] = v > .1 ? 'ja' : v < -.1 ? 'nein' : 'enth'; }
   if (S.gov?.kanzler === p.id) N.law = aiLaw(S, p);
   let geld = p.money - (wahlNah(S) ? 0 : 15);
   // Zentrale ausbauen, solange die Wahl weit weg ist
   if (S.restMonate > 3) { const o = ['basis', 'finanzen', 'medien', 'abwehr', 'recherche', 'daten'].filter(a => abtKosten(p, a) != null && a !== 'daten').map(a => ({ a, s: r({ basis: 10, finanzen: S.restMonate > 5 ? 9 : 5, medien: 7, abwehr: 4, recherche: 4 }[a]) / (1 + p.abt[a] * .6) })).sort((x, y) => y.s - x.s)[0]; if (o && abtKosten(p, o.a) <= geld - 20) { N.bau = o.a; geld -= abtKosten(p, o.a); } }
+  if (geld > 25) { N.kamp = kiKampagne(S, p, Math.min(60, geld * .4)); geld -= N.kamp.geld; }
+  if (S.challenge) N.spiel = { punkte: clamp(Math.round({ leicht: 38, normal: 52, schwer: 66 }[S.settings.stufe] + (rnd(S) - .5) * 56)), preis: pick(S, ['geld', 'geld', 'bekannt', 'karten', 'denkzettel']), p: riv?.id };
   // Akte zünden, wenn sie dick genug ist oder die Wahl naht
-  const ak = Object.keys(p.akten).filter(id => party(S, id) && p.akten[id] >= (wahlNah(S) ? 2 : 3.5)).sort((a, b) => p.akten[b] - p.akten[a])[0]; if (ak) N.zuend = ak;
+  const ak = Object.keys(p.akten).filter(id => party(S, id) && !frieden(S, p.id, id) && p.akten[id] >= (wahlNah(S) ? 2 : 3.5)).sort((a, b) => p.akten[b] - p.akten[a])[0]; if (ak) N.zuend = ak;
   // Karten
   const best = l => l.sort((a, b) => b.v - a.v)[0]?.l, landWert = l => { const st = S.states[l], me = st.sup[p.id] || 0, top = Math.max(...S.parties.filter(q => q !== p).map(q => st.sup[q.id] || 0)); return Math.pow(LAENDER[l].ew, .5) * (st.lt <= 1 ? 2.2 : st.lt <= 3 ? 1.6 : 1) * (Math.abs(me - top) < 6 ? 1.7 : me > top ? .9 : Math.max(.45, 1.2 - (top - me) / 30)) * (st.holder === p.id ? 1.25 : 1) * (p.buero[l] ? 1.25 : 1); };
   const ziel = best(LK.map(l => ({ l, v: r(landWert(l)) })));
-  const wert = { schlamm: 5, entlarven: riv?.wandel ? 9 : 5, abwerben: 5, spender: 6, leak: 5, shitstorm: 5.5, klage: 5, maulwurf: 2, kleben: 6, dementi: p.fallen.length ? 0 : 5, gegen: p.fallen.length ? 0 : 5, anwalt: p.fallen.length ? 0 : 3, viral: p.aw < 60 ? 9 : 4, prime: 7, konzert: 7, bus: 7, blitz: 7, extra: p.unity > 45 ? 8 : 2, crowd: p.money < 90 ? 9 : 4, gross: p.money < 60 ? 8 : 4, verspr: 5, kapern: 3, partei: p.unity < 50 ? 9 : 3, boykott: 1, allianz: 2, nachschub: 4, endspurt: wahlNah(S) ? 12 : 4, strasse: z < 50 ? 6 : 2, bonus: 7, geschenk: 5 };
+  const wild = ({ hart: 1.5, dieb: 1.3, trick: 1.25, stur: .7, bau: .7 }[p.stil] || 1) * (S.settings.szenario === 'halunken' ? 1.5 : 1), opfer = riv && !frieden(S, p.id, riv.id) ? riv : S.parties.filter(q => q !== p && !frieden(S, p.id, q.id)).sort((a, b) => b.poll - a.poll)[0] || null;
+  const wert = { bart: 6 * wild, torte: 5 * wild, remix: 6 * wild, pizza: 6 * wild, tresor: 6 * wild, shitstorm: 5.5 * wild, chat: 5 * wild, schluessel: 5 * wild, abwerben: 5 * wild, maulwurf: 2, dementi: p.fallen.length ? 0 : 5, gegen: p.fallen.length ? 0 : 5, anwalt: p.fallen.length ? 0 : 3, viral: p.aw < 60 ? 9 : 4, prime: 7, konzert: 7, bus: 7, blitz: 7, extra: p.unity > 45 ? 8 : 2, crowd: p.money < 90 ? 9 : 4, gross: p.money < 60 ? 8 : 4, partei: p.unity < 50 ? 9 : 3, allianz: 2, nachschub: 4, endspurt: wahlNah(S) ? 12 : 4, wette: p.money > 45 ? 4 : 1, strasse: z < 50 ? 6 : 2, bonus: 7, geschenk: 5 };
   for (const { h } of p.hand.map(h => ({ h, v: r(wert[h.k] ?? 3) })).filter(x => x.v > 3.5).sort((a, b) => b.v - a.v)) {
     if (N.karten.length >= kartenMax(p) - (N.zuend ? 1 : 0)) break; const c = karteKosten(p, h.k); if (c > geld - 10 && c > 0) continue;
-    const K = TAKTIK[h.k]; if (K.ziel === 'partei' && !riv) continue;
-    N.karten.push({ i: h.i, p: h.k === 'allianz' ? S.parties.filter(q => q !== p).sort((a, b) => dist(p, a) - dist(p, b))[0].id : riv?.id, s: h.k === 'kleben' || h.k === 'boykott' ? best(LK.map(l => ({ l, v: r(LAENDER[l].ew * (S.states[l].holder === riv?.id ? 3 : 1)) }))) : ziel, g: [...S.groups].sort((a, b) => b.w * fit(S, b, p) - a.w * fit(S, a, p))[0].id, t: p.focus[0] }); geld -= c;
+    const K = TAKTIK[h.k]; if (K.ziel === 'partei' && h.k !== 'allianz' && !opfer) continue;
+    N.karten.push({ i: h.i, p: h.k === 'allianz' ? S.parties.filter(q => q !== p).sort((a, b) => dist(p, a) - dist(p, b))[0].id : opfer?.id, s: h.k === 'bart' ? best(LK.map(l => ({ l, v: r(LAENDER[l].ew * (S.states[l].holder === riv?.id ? 3 : 1)) }))) : ziel, g: [...S.groups].sort((a, b) => b.w * fit(S, b, p) - a.w * fit(S, a, p))[0].id, t: p.focus[0] }); geld -= c;
   }
   // Teams
   const n = teamsOf(S, p, N);
   for (let i = 0; i < n; i++) {
-    const c = [{ v: r(10), t: () => { const l = best(LK.map(l => ({ l, v: r(landWert(l)) * (N.teams.filter(t => t.s === l).length > 1 ? .4 : 1) }))); return { o: 'wk', s: l }; } }];
-    if (geld > 60) c.push({ v: r(6), t: () => { const l = best(LK.filter(l => (p.buero[l] || 0) < 2).map(l => ({ l, v: r(landWert(l)) }))); return l && { o: 'buero', s: l }; } });
-    if (riv) c.push({ v: r(3), t: () => ({ o: 'stoer', p: riv.id, s: best(LK.map(l => ({ l, v: r(riv.praes[l] * Math.sqrt(LAENDER[l].ew)) }))) }) }, { v: r(3.4 + (p.akten[riv.id] ? 1 : 0)), t: () => ({ o: 'akte', p: riv.id }) });
+    const darf = l => !S.frei.some(f => f.p === p.id && f.s === l && f.r === S.round), hin = () => best(LK.filter(darf).map(l => ({ l, v: r(landWert(l)) * (N.teams.filter(t => t.s === l).length > 1 ? .4 : 1) })));
+    const c = [{ v: r(10), t: () => { const l = hin(); return { o: 'wk', s: l, art: besteArt(S, p, l), geld: 0 }; } }];
+    if (geld > 60) c.push({ v: r(p.stil === 'bau' ? 9 : 6), t: () => { const l = best(LK.filter(l => (p.buero[l] || 0) < 2).map(l => ({ l, v: r(landWert(l)) }))); return l && { o: 'buero', s: l }; } });
+    if (opfer) c.push({ v: r(3 * wild), t: () => ({ o: 'wk', art: 'gegen', geld: 0, s: best(LK.filter(darf).map(l => ({ l, v: r(opfer.praes[l] * Math.sqrt(LAENDER[l].ew)) }))) }) }, { v: r(3.4 + (p.akten[opfer.id] ? 1 : 0)), t: () => ({ o: 'akte', p: opfer.id }) });
     if (S.parties.some(q => q.akten[p.id] >= 2)) c.push({ v: r(5), t: () => ({ o: 'innen' }) });
     if (canDo(S, p, 'demo')) c.push({ v: r(z < 44 ? 6.5 : 2), t: () => ({ o: 'demo' }) });
     if (canDo(S, p, 'mv') && prognose(S, { typ: 'mv', by: p.id }) >= MEHRHEIT) c.push({ v: 40, t: () => ({ o: 'mv' }) });
@@ -341,8 +413,8 @@ function aiPlan(S, p) {
     if (canDo(S, p, 'ressort')) { const m = IK.filter(m => S.gov.min[m] === p.id).sort((a, b) => S.land[a] - S.land[b])[0]; c.push({ v: r(S.land[m] < 42 ? 8 : 3), t: () => ({ o: 'ressort', m }) }); }
     if (canDo(S, p, 'gesetz')) { const t = p.focus.find(t => Math.abs(S.policy[t] - p.pos[t]) > 1 && prognose(S, { by: p.id, topic: t, lvl: p.pos[t] }) >= MEHRHEIT); if (t) c.push({ v: r(8), t: () => ({ o: 'gesetz', t, l: p.pos[t] }) }); }
     const t = c.sort((a, b) => b.v - a.v)[0].t(); if (!t) continue;
-    if (['wk'].includes(t.o) && geld > (wahlNah(S) ? 22 : 45)) t.voll = true;
-    const k = teamKosten(S, p, t); if (k > geld && k > 0) { t.o = 'wk'; t.s = t.s || ziel; t.voll = false; } else geld -= k;
+    if (t.o === 'wk' && t.art !== 'gegen') t.geld = geld > 90 || wahlNah(S) && geld > 45 ? 2 : geld > (wahlNah(S) ? 22 : 45) ? 1 : 0;
+    const k = teamKosten(S, p, t); if (k > geld && k > 0) { t.o = 'wk'; t.s = t.s || ziel; t.art = 'tuer'; t.geld = 0; } else geld -= k;
     N.teams.push(t);
   }
   if (gov && S.gov.kanzler !== p.id && z < 30 && p.poll < p.pct - 3 && rel(S, p.id, S.gov.kanzler) < 10 && rnd(S) < .12) N.raus = true;
@@ -368,7 +440,7 @@ function apply(S, p, e, out) { // Wirkungen auf eine Partei anwenden, Änderunge
   if (e.money) { p.money = Math.round(p.money + e.money); put('money', Math.round(e.money)); }
   if (e.members) { const m = Math.round(e.members); p.members = Math.max(500, p.members + m); put('members', m); }
   for (const k of ['trust', 'unity']) if (e[k]) { const o = p[k]; p[k] = clamp(o + e[k], 2, 98); put(k, p[k] - o); }
-  if (e.aw) { const o = p.aw; p.aw = clamp(o + (e.aw > 0 ? e.aw * (p.trait === 'medien' ? 1.3 : 1) * (.76 - o / 145) : e.aw), 4, 98); put('aw', p.aw - o); }
+  if (e.aw) { const o = p.aw; p.aw = clamp(o + (e.aw > 0 ? e.aw * (p.stil === 'star' ? 1.3 : 1) * (.76 - o / 145) : e.aw), 4, 98); put('aw', p.aw - o); }
   for (const src of ['bond', 'bondNeg']) for (const g in e[src] || {}) { p.bond[g] = clamp(p.bond[g] + e[src][g], -2, 5); d.bond = { ...(d.bond || {}), [g]: r1((d.bond?.[g] || 0) + e[src][g]) }; }
   if (e.praesAll) { for (const l of LK) p.praes[l] = r1(clamp(p.praes[l] + e.praesAll, 0, 10)); d.praesAll = r1((d.praesAll || 0) + e.praesAll); }
   for (const l in e.praes || {}) { const o = p.praes[l]; p.praes[l] = r1(clamp(o + e.praes[l], 0, 10)); d.praes = { ...(d.praes || {}), [l]: r1((d.praes?.[l] || 0) + p.praes[l] - o) }; }
@@ -377,7 +449,7 @@ function apply(S, p, e, out) { // Wirkungen auf eine Partei anwenden, Änderunge
   return d;
 }
 
-const abwehr = p => (p.abt.abwehr >= 3 ? .4 : p.abt.abwehr >= 1 ? .7 : 1) * (p.trait === 'serioes' ? .6 : 1);
+const abwehr = p => (p.abt.abwehr >= 3 ? .4 : p.abt.abwehr >= 1 ? .7 : 1) * (p.stil === 'stur' ? .5 : 1);
 // Angriff mit Fallen des Gegners. Gibt zurück, was passiert ist
 function angriff(S, von, ziel, eff, X) {
   const f = ziel.fallen.findIndex(k => k === 'gegen' || k === 'dementi');
@@ -413,11 +485,21 @@ export function resolveMonth(S) {
     log(p, 'wahl', t, d);
   }
 
+  // Challenge: alle haben dasselbe Spiel gespielt
+  if (S.challenge) {
+    const L = S.parties.filter(p => p.plan.spiel).map(p => ({ p, n: p.plan.spiel.punkte + rnd(S) * .5 })).sort((a, b) => b.n - a.n); const erg = [];
+    L.forEach(({ p, n }, i) => { const f = [1, .5, .25][i] || 0, x = f * (p.stil === 'zock' ? 1.5 : 1), w = p.plan.spiel; if (i === 0) { p.stats.challenges++; p.points += 4; }
+      if (f && n >= 1) { if (w.preis === 'geld') log(p, 'pokal', `${CHALLENGE[S.challenge.k].name} Platz ${i + 1}`, apply(S, p, { money: 60 * x }, {})); else if (w.preis === 'bekannt') log(p, 'pokal', `${CHALLENGE[S.challenge.k].name} Platz ${i + 1}`, apply(S, p, { aw: 13 * x, trust: 3 * x }, {})); else if (w.preis === 'karten') { p.extraKarten += Math.max(1, Math.round(2 * x)); log(p, 'pokal', `${CHALLENGE[S.challenge.k].name} Platz ${i + 1}`, {}); } else { const q = party(S, w.p) || rivale(S, p); log(p, 'pokal', `Denkzettel für ${q.short}`, {}); log(q, 'torte', `Denkzettel von ${p.short}`, apply(S, q, { money: -Math.min(35 * x, Math.max(0, q.money)), trust: -6 * x }, {})); addRel(S, p.id, q.id, -8); } }
+      erg.push([p.id, Math.round(w.punkte), i < 3 ? w.preis : null, w.preis === 'denkzettel' ? (party(S, w.p) || rivale(S, p)).id : null]); });
+    if (erg.length) show.push({ k: 'challenge', c: S.challenge.k, erg });
+  }
+
   // 2. Abstimmungen über die Entwürfe vom letzten Monat
   for (const b of S.bills) {
     if (b.typ === 'mv' && !S.gov) continue;
     const v = {}, sum = { ja: 0, nein: 0, enth: 0 };
     for (const p of S.parties) { const x = ['ja', 'nein', 'enth'].includes(p.plan.votes[b.id]) ? p.plan.votes[b.id] : 'enth'; if (inBt(p) || brauchtBr(b) && brStimmen(S, p.id)) v[p.id] = x; sum[x] += p.seats; }
+    for (const z of S.zusagen.filter(z => z.b === b.id)) if (v[z.p] !== 'ja') { const a = party(S, z.p), q = party(S, z.fuer); a.stats.verrat++; addRel(S, a.id, q.id, -30); log(a, 'verrat', `Zusage an ${q.short} gebrochen`, apply(S, a, { trust: -6 }, {})); show.push({ k: 'verrat', von: a.id, ziel: q.id, stimme: 1 }); }
     const by = party(S, b.by), bt = b.typ === 'mv' ? sum.ja >= MEHRHEIT : sum.ja > sum.nein, br = brauchtBr(b) ? S.parties.reduce((a, p) => a + (v[p.id] === 'ja' ? brStimmen(S, p.id) : 0), 0) : null, ok = bt && (br == null || br >= 35);
     S.votes.push({ ...b, v, sum, ok, br }); show.push({ k: 'gesetz', b: b.id });
     if (b.typ === 'mv') { voteMv(S, b, v, sum, ok, say, log); continue; }
@@ -447,12 +529,18 @@ export function resolveMonth(S) {
   // 3. Zentrale und Kurs
   for (const p of S.parties) {
     p.money -= planKosten(S, p, p.plan); p.wandel = Math.max(0, p.wandel - 1);
-    if (p.plan.bau) { p.abt[p.plan.bau]++; log(p, 'bau', `${ABT[p.plan.bau].name} Stufe ${p.abt[p.plan.bau]}`, {}); if (p.plan.bau === 'daten') p.knows = p.abt.daten >= 2 ? [...GK] : [...new Set([...p.knows, ...shuffle(S, GK)])].slice(0, 3); }
+    if (p.plan.bau) { p.abt[p.plan.bau]++; log(p, 'bau', `${ABT[p.plan.bau].name} Stufe ${p.abt[p.plan.bau]}`, {}); if (p.plan.bau === 'daten') { const G = p.abt.daten >= 2 ? S.groups : shuffle(S, S.groups.filter(g => !p.knows.includes(g.id))).slice(0, 3); for (const g of G) lerne(p, g, g.mag.k, g.mag.t); p.knows = [...new Set([...p.knows, ...G.map(g => g.id)])]; } }
     const K = p.plan.kurs; if (K && p.pos[K.t] !== K.l) { const d = Math.abs(p.pos[K.t] - K.l); p.pos[K.t] = K.l; p.wandel = 2; log(p, 'kurs', `Neuer Kurs: ${TOPICS[K.t].name}`, apply(S, p, { trust: -4 * d, unity: -3 * d }, {})); say(`${p.short}: neuer Kurs bei „${TOPICS[K.t].name}“.`, 'kurs'); }
   }
 
+  // Kampagnen: Treffer bei Thema, Kanal und Ton. Wer danebenliegt, blamiert sich
+  for (const p of S.parties) { const K = p.plan.kamp; if (!K) continue; const g = S.groups.find(x => x.id === K.g), kn = g.mag.k === K.k ? 2 : g.mag.k2 === K.k ? 1 : 0, tn = g.mag.t === K.ton ? 2 : g.mag.t2 === K.ton ? 1 : 0, d = Math.abs(g.ideal[K.t] - p.pos[K.t]), th = d <= .75 ? 2 : d <= 1.6 ? 1 : 0, n = kn + tn + th; lerne(p, g, K.k, K.ton); (p.wissen[g.id].th ??= {})[K.t] = th;
+    const geldF = .55 + K.geld / 65, stern = n >= 6 ? 5 : n >= 5 ? 4 : n >= 3 ? 3 : n >= 2 ? 2 : 1, wild = K.ton === 'wut' || K.ton === 'irre' ? 1.35 : 1, e = { bond: { [g.id]: r1([0, -.5, .3, .9, 1.7, 2.6][stern] * geldF * mul(p)) }, aw: [0, 3, 3.5, 5, 7.5, 11][stern] * geldF * mul(p) * (stern === 1 ? wild : 1), trust: [0, -5 * wild, -1, 1, 3, 5][stern] };
+    if (stern === 5) { p.stats.volltreffer++; p.points += 3; } log(p, 'kampagne', ['', 'Kampagne: Totalausfall', 'Kampagne: lahm', 'Kampagne: ganz okay', 'Kampagne: sitzt', 'Kampagne: Volltreffer!'][stern], apply(S, p, e, {}));
+    show.push({ k: 'kampagne', p: p.id, K, stern, kn, tn, th }); }
+
   // 4. Karten: erst Fallen, dann eigene, dann Angriffe
-  const boykott = new Set(), pakt = new Set(), spiel = [];
+  const spiel = [];
   for (const p of shuffle(S, S.parties)) for (const x of p.plan.karten) { const h = p.hand.find(c => c.i === x.i); if (!h) continue; p.hand = p.hand.filter(c => c !== h); spiel.push({ p, x, k: h.k, T: TAKTIK[h.k] }); }
   const rang = { falle: 0, plus: 1, angriff: 2 }; spiel.sort((a, b) => rang[a.T.typ] - rang[b.T.typ]);
   for (const { p, x, k, T } of spiel) {
@@ -467,11 +555,9 @@ export function resolveMonth(S) {
       case 'extra': done({ unity: -7 }); break;
       case 'crowd': done({ money: vary(S, 40), members: vary(S, 900) }); break;
       case 'gross': if (rnd(S) < .3) { done({ money: 95, trust: -11 }); say(`Wirbel um Großspende: ${p.short}.`, 'skandal'); show.push({ k: 'news', p: p.id, text: 'Großspende aufgeflogen', ico: 'money' }); } else done({ money: 95 }); break;
-      case 'verspr': done({ bond: { [x.g]: 1.8 } }); break;
-      case 'kapern': S.heat[x.t] = Math.min(1.8, S.heat[x.t] + .9); done({ trust: 2, aw: 3 }); break;
       case 'partei': done({ unity: 18, trust: 3 }); break;
-      case 'boykott': boykott.add(x.s); done({}); break;
-      case 'allianz': pakt.add(rk(p.id, q.id)); addRel(S, p.id, q.id, 25); done({}); log(q, 'reden', `Absprache mit ${p.short}`, {}); break;
+      case 'allianz': addRel(S, p.id, q.id, 32); done({}); log(q, 'reden', `Kaffee mit ${p.short}`, {}); break;
+      case 'wette': { const g = rnd(S) < .5; done({ money: g ? 90 : -40 }); if (g) show.push({ k: 'news', p: p.id, text: 'Frechheit siegt', ico: 'wette' }); break; }
       case 'nachschub': p.extraKarten += 3; done({}); break;
       case 'endspurt': done({ aw: 3, praesAll: .7 * m }); break;
       case 'strasse': done({ pressure: 12, aw: 2 }); break;
@@ -479,58 +565,63 @@ export function resolveMonth(S) {
       case 'geschenk': done({ bond: Object.fromEntries(GK.map(g => [g, .5])), ind: { haushalt: -6 } }); break;
     }
     else {
-      const X = { d: {}, mul: m, k, name: `${T.name}, von ${p.short}`, log }; let z = q, erg = 'ok';
-      if (k === 'kleben') { z = S.parties.filter(r => r !== p).sort((a, b) => b.praes[x.s] - a.praes[x.s])[0]; erg = angriff(S, p, z, {}, X); const w = erg === 'zurueck' ? p : erg === 'ok' ? z : null; if (w) w.praes[x.s] = r1(w.praes[x.s] * (1 - .5 * (w === z ? abwehr(z) : 1))); }
+      const X = { d: {}, mul: m * (p.stil === 'hart' ? 1.4 : 1), k, name: `${T.name}, von ${p.short}`, log }; let z = k === 'bart' ? S.parties.filter(r => r !== p).sort((a, b) => b.praes[x.s] - a.praes[x.s])[0] : q, erg = 'ok';
+      if (frieden(S, p.id, z.id)) { verrat(S, p, z, show, log); X.mul *= 1.5; } p.stats.streiche++;
+      if (k === 'bart') { erg = angriff(S, p, z, {}, X); const w = erg === 'zurueck' ? p : erg === 'ok' ? z : null; if (w) w.praes[x.s] = r1(w.praes[x.s] * (1 - .5 * (w === z ? abwehr(z) : 1))); }
       else {
         addRel(S, p.id, z.id, -12);
-        if (k === 'schlamm') { erg = angriff(S, p, z, { trust: -8 }, X); apply(S, p, { trust: -3 }, X.d); }
-        if (k === 'entlarven') erg = angriff(S, p, z, z.wandel ? { trust: -13, unity: -5 } : { trust: -6, unity: -3 }, X);
+        if (k === 'torte') { erg = angriff(S, p, z, z.wandel ? { trust: -12 } : { trust: -8 }, X); apply(S, p, { aw: 3 }, X.d); }
+        if (k === 'remix') { erg = angriff(S, p, z, { trust: -6 }, X); if (erg === 'ok') apply(S, p, { aw: 7 }, X.d); }
+        if (k === 'pizza') erg = angriff(S, p, z, { money: -Math.min(30, Math.max(0, z.money)) }, X);
         if (k === 'shitstorm') { if (rnd(S) < .2) { erg = 'zurueck'; apply(S, p, { trust: -8 }, X.d); } else erg = angriff(S, p, z, { trust: -11, aw: 3 }, X); }
-        if (k === 'leak') erg = angriff(S, p, z, { unity: -15, trust: -2 }, X);
-        if (k === 'klage') { erg = angriff(S, p, z, {}, X); (erg === 'zurueck' ? p : erg === 'ok' ? z : {}).sperreNeu = 1; }
+        if (k === 'chat') erg = angriff(S, p, z, { unity: -15, trust: -2 }, X);
+        if (k === 'schluessel') { erg = angriff(S, p, z, {}, X); (erg === 'zurueck' ? p : erg === 'ok' ? z : {}).sperreNeu = 1; }
         if (k === 'abwerben') { const n = Math.round(z.members * .125); erg = angriff(S, p, z, { members: -n, unity: -4 }, X); if (erg === 'ok') apply(S, p, { members: n * abwehr(z) }, X.d); }
-        if (k === 'spender') { const n = Math.min(45, Math.max(0, z.money)); erg = angriff(S, p, z, { money: -n }, X); if (erg === 'ok') apply(S, p, { money: n * abwehr(z) * m }, X.d); }
+        if (k === 'tresor') { const n = Math.min(45, Math.max(0, z.money)); erg = angriff(S, p, z, { money: -n }, X); if (erg === 'ok') apply(S, p, { money: n * abwehr(z) * m }, X.d); }
         if (k === 'maulwurf') { erg = angriff(S, p, z, {}, X); if (erg === 'ok') { p.akten[z.id] = Math.min(4, (p.akten[z.id] || 0) + 1); p.spion = { id: z.id, r: S.round, hand: z.hand.map(c => c.k), mission: z.mission }; } }
       }
+      if (erg === 'ok' && p.stil === 'dieb' && z.money > 0) { const n = Math.min(12, z.money); z.money -= n; apply(S, p, { money: n }, X.d); }
       log(p, k, erg === 'ok' ? `${T.name} trifft ${z.short}` : erg === 'zurueck' ? `${T.name} geht nach hinten los` : `${z.short} wehrt ab`, X.d);
-      show.push({ k: 'angriff', von: p.id, ziel: z.id, karte: k, erg, s: k === 'kleben' ? x.s : undefined });
+      show.push({ k: 'angriff', von: p.id, ziel: z.id, karte: k, erg, s: k === 'bart' ? x.s : undefined });
     }
   }
 
   // 5. Akten zünden
   for (const p of S.parties) if (p.plan.zuend) {
-    const q = party(S, p.plan.zuend), n = Math.floor(p.akten[q.id] || 0); if (n < 1) continue; delete p.akten[q.id];
+    const q = party(S, p.plan.zuend), n = Math.floor(p.akten[q.id] || 0); if (n < 1) continue; delete p.akten[q.id]; if (frieden(S, p.id, q.id)) verrat(S, p, q, show, log);
     let f = abwehr(q) * (p.abt.recherche >= 2 ? 1.4 : 1) * (.7 + .3 * mul(p)); const a = q.fallen.indexOf('anwalt'); if (a >= 0) { q.fallen.splice(a, 1); f *= .5; }
     log(q, 'akte', `Enthüllung Stufe ${n}`, apply(S, q, { trust: -6.5 * n * f, unity: -3 * n * f }, {})); if (n >= 3) for (const l of LK) q.praes[l] = r1(q.praes[l] * .85);
     log(p, 'akte', `Akte ${q.short} gezündet`, apply(S, p, { aw: 2 * n, trust: n, pressure: isGov(S, q.id) ? 4 * n : 0 }, {}));
     p.stats.akten++; p.points += n; addRel(S, p.id, q.id, -10 * n); show.push({ k: 'akte', von: p.id, ziel: q.id, n, halb: a >= 0 }); say(`Enthüllung über ${q.short}!`, 'skandal');
   }
 
-  // 6. Kampf um die Länder
-  const vorOrt = Object.fromEntries(LK.map(l => [l, {}]));
-  for (const p of S.parties) for (const t of p.plan.teams) if (t.o === 'wk' || t.o === 'buero') vorOrt[t.s][p.id] = r1((vorOrt[t.s][p.id] || 0) + kraft(p, t, mul(p)) * (t.o === 'buero' ? .5 : 1));
-  for (const p of S.parties) for (const t of p.plan.teams) if (t.o === 'stoer') { // Störer zuerst
-    const q = party(S, t.p), k = kraft(p, t, mul(p)), da = vorOrt[t.s][q.id] || 0, ok = rnd(S) < (da ? .32 : .8);
-    if (ok) { q.praes[t.s] = r1(Math.max(0, q.praes[t.s] - k * .5 * abwehr(q))); log(q, 'stoer', `Gestört in ${LAENDER[t.s].name}`, { praes: { [t.s]: -r1(k * .5) } }); log(p, 'stoer', `${q.short} in ${LAENDER[t.s].name} gestört`, {}); }
-    else log(p, 'stoer', `Beim Stören erwischt`, apply(S, p, { trust: -4 }, {}));
-    show.push({ k: 'stoer', von: p.id, ziel: q.id, s: t.s, ok });
+  // 6. Kampf um die Länder. Das Wetter hält sich nicht immer an die Vorhersage
+  const vorOrt = Object.fromEntries(LK.map(l => [l, {}])), wetter = Object.fromEntries(LK.map(l => [l, rnd(S) < .82 ? S.states[l].wetter : pick(S, ['sonne', 'wolken', 'regen'])]));
+  for (const p of S.parties) for (const t of p.plan.teams) if (t.o === 'wk' || t.o === 'buero') {
+    const f = S.frei.find(f => f.p === p.id && f.s === t.s && f.r === S.round); if (f && t.o === 'wk') { const q = party(S, f.fuer); S.frei = S.frei.filter(x => x !== f); p.stats.verrat++; addRel(S, p.id, q.id, -35); log(p, 'verrat', `${LAENDER[t.s].name} doch nicht überlassen`, apply(S, p, { trust: -6 }, {})); show.push({ k: 'verrat', von: p.id, ziel: q.id, s: t.s }); }
+    if (t.art === 'gegen') continue; vorOrt[t.s][p.id] = r1((vorOrt[t.s][p.id] || 0) + kraft(S, p, t, wetter[t.s], mul(p)));
+    if (t.art === 'buehne' && (wetter[t.s] === 'regen' || wetter[t.s] === 'schnee') && t.o === 'wk') show.push({ k: 'pech', p: p.id, s: t.s, w: wetter[t.s], ueber: wetter[t.s] !== S.states[t.s].wetter });
+    if (t.o === 'wk') { if (t.art === 'grill') apply(S, p, { unity: 2 }); if (t.art === 'party') apply(S, p, { bond: { jung: .2, stadt: .2 } }); if (t.art === 'tuer') apply(S, p, { trust: .6 }); }
   }
+  for (const p of S.parties) for (const t of p.plan.teams) if (t.o === 'wk' && t.art === 'gegen') {
+    const E = Object.entries(vorOrt[t.s]).filter(([id]) => id !== p.id).sort((a, b) => b[1] - a[1])[0]; if (!E) { log(p, 'gegen2', `Gegendemo in ${LAENDER[t.s].name}: keiner da`, {}); continue; }
+    const q = party(S, E[0]); if (frieden(S, p.id, q.id)) verrat(S, p, q, show, log); vorOrt[t.s][q.id] = r1(E[1] * [.5, .35, .2][t.geld || 0]); addRel(S, p.id, q.id, -6); log(p, 'gegen2', `${q.short} in ${LAENDER[t.s].name} ausgebremst`, apply(S, p, { aw: 1.5 }, {})); log(q, 'gegen2', `Gegendemo in ${LAENDER[t.s].name}`, {}); show.push({ k: 'stoer', von: p.id, ziel: q.id, s: t.s, ok: true });
+  }
+  for (const p of S.parties) { p.letzte = {}; for (const t of p.plan.teams) if (t.o === 'wk') p.letzte[t.s] = t.art; }
   for (const l of LK) {
     const E = Object.entries(vorOrt[l]).map(([id, k]) => ({ p: party(S, id), k })).sort((a, b) => b.k - a.k); if (!E.length) continue;
-    if (boykott.has(l)) { for (const { p } of E) log(p, 'boykott', `Boykott in ${LAENDER[l].name}`, {}); show.push({ k: 'boykott', s: l }); continue; }
-    const gegner = E.filter(x => x.p === E[0].p || !pakt.has(rk(E[0].p.id, x.p.id))), streit = gegner.length > 1; if (streit) for (const x of E) x.w = x.k * (.8 + rnd(S) * .4);
-    if (streit) E.sort((a, b) => b.w - a.w);
-    E.forEach((x, i) => { const g = x.k * (streit ? (i === 0 ? .62 : .24) : .5) * Math.max(.15, 1 - x.p.praes[l] / 13); apply(S, x.p, { praes: { [l]: g }, aw: .45 * x.k * (.5 + LAENDER[l].ew / 15), members: 60 * x.k }, x.d = {}); });
-    if (streit) { E[0].p.stats.kaempfe++; E[0].p.points++; for (const x of E.slice(1)) if (!pakt.has(rk(E[0].p.id, x.p.id))) x.p.praes[l] = r1(Math.max(0, x.p.praes[l] - .35)); show.push({ k: 'kampf', s: l, E: E.map(x => [x.p.id, r1(x.w)]) }); }
+    const streit = E.length > 1; if (streit) { for (const x of E) x.w = x.k * (.82 + rnd(S) * .36); E.sort((a, b) => b.w - a.w); }
+    E.forEach((x, i) => { const g = x.k * (streit ? (i === 0 ? .62 : .24) : .5) * Math.max(.15, 1 - x.p.praes[l] / 13); apply(S, x.p, { praes: { [l]: g }, aw: .4 * x.k * (.5 + LAENDER[l].ew / 15), members: 60 * x.k }, x.d = {}); });
+    if (streit) { E[0].p.stats.kaempfe++; E[0].p.points++; for (const x of E.slice(1)) x.p.praes[l] = r1(Math.max(0, x.p.praes[l] - .35)); show.push({ k: 'kampf', s: l, w: wetter[l], E: E.map(x => [x.p.id, r1(x.w), (x.p.plan.teams.find(t => t.s === l && t.o === 'wk') || {}).art || 'buero']) }); }
     E.forEach((x, i) => log(x.p, streit ? 'kampf' : 'wk', streit ? (i === 0 ? `${LAENDER[l].name} gewonnen` : `${LAENDER[l].name} verloren`) : LAENDER[l].name, { praes: x.d.praes, aw: x.d.aw, points: streit && i === 0 ? 1 : 0 }));
   }
   for (const p of S.parties) for (const t of p.plan.teams) {
     if (t.o === 'buero') { p.buero[t.s] = Math.min(3, (p.buero[t.s] || 0) + 1); log(p, 'buero', `Büro in ${LAENDER[t.s].name}`, {}); }
-    if (t.o === 'akte') { const v = Math.floor(p.akten[t.p] || 0); p.akten[t.p] = Math.min(4, r1((p.akten[t.p] || 0) + (t.voll ? 1.5 : 1) * (p.abt.recherche >= 1 ? 1.5 : 1))); log(p, 'akte', `Akte ${party(S, t.p).short}: Stufe ${Math.floor(p.akten[t.p])}`, {}); if (v < 2 && p.akten[t.p] >= 2) log(party(S, t.p), 'warnung', 'Jemand ermittelt gegen euch', {}); }
+    if (t.o === 'akte') { const v = Math.floor(p.akten[t.p] || 0); p.akten[t.p] = Math.min(4, r1((p.akten[t.p] || 0) + (p.abt.recherche >= 1 ? 1.5 : 1))); log(p, 'akte', `Akte ${party(S, t.p).short}: Stufe ${Math.floor(p.akten[t.p])}`, {}); if (v < 2 && p.akten[t.p] >= 2) log(party(S, t.p), 'warnung', 'Jemand ermittelt gegen euch', {}); }
     if (t.o === 'innen') { for (const q of S.parties) if (q.akten[p.id]) { q.akten[p.id] = r1(q.akten[p.id] - 1.5); if (q.akten[p.id] <= 0) delete q.akten[p.id]; } log(p, 'innen', 'Aufgeräumt', apply(S, p, { unity: 7, trust: 1 }, {})); }
-    if (t.o === 'demo') { const z = zufrieden(S); log(p, 'demo', 'Neuwahl-Demo', apply(S, p, { pressure: Math.round(clamp(5 + (62 - z) * .5 + p.aw * .06 + (t.voll ? 4 : 0), 3, 22)), aw: 3 }, {})); say(`${p.short}: Zehntausende fordern Neuwahl.`, 'demo'); show.push({ k: 'demo', p: p.id }); }
+    if (t.o === 'demo') { const z = zufrieden(S); log(p, 'demo', 'Neuwahl-Demo', apply(S, p, { pressure: Math.round(clamp(5 + (62 - z) * .5 + p.aw * .06, 3, 22)), aw: 3 }, {})); say(`${p.short}: Zehntausende fordern Neuwahl.`, 'demo'); show.push({ k: 'demo', p: p.id }); }
     if (t.o === 'dialog') log(p, 'dialog', 'Bürgerdialog', apply(S, p, { pressure: -10, bond: Object.fromEntries(GK.map(g => [g, .2])) }, {}));
-    if (t.o === 'ressort' && S.gov?.min[t.m] === p.id) { const f = t.m === 'haushalt'; log(p, t.m, `Sofortprogramm ${INDICATORS[t.m].min}`, apply(S, p, { ind: f ? { haushalt: 6, wirtschaft: -1 } : { [t.m]: Math.max(2, Math.round((t.voll ? 9 : 6) * (1.15 - S.land[t.m] / 100))), haushalt: -2 } }, {})); }
+    if (t.o === 'ressort' && S.gov?.min[t.m] === p.id) { const f = t.m === 'haushalt'; log(p, t.m, `Sofortprogramm ${INDICATORS[t.m].min}`, apply(S, p, { ind: f ? { haushalt: 6, wirtschaft: -1 } : { [t.m]: Math.max(2, Math.round(6 * (1.15 - S.land[t.m] / 100))), haushalt: -2 } }, {})); }
     if (t.o === 'gesetz') { addBill(S, p.id, t.t, t.l); log(p, 'gesetz', `Entwurf: ${LAWS[t.t][t.l - 1].name}`, {}); }
     if (t.o === 'mv' && S.gov) { S.bills.push({ id: 'mv' + S.round, typ: 'mv', by: p.id }); S.mvSperre = 5; say(`${p.short}: Misstrauensvotum beantragt.`, 'neuwahl'); show.push({ k: 'news', p: p.id, text: 'Misstrauensvotum beantragt', ico: 'mv' }); }
   }
@@ -557,7 +648,7 @@ export function resolveMonth(S) {
     if (amt(S, p, 'sicherheit')) for (const q of S.parties) if (q.akten[p.id]) { q.akten[p.id] = r1(q.akten[p.id] - .5); if (q.akten[p.id] <= 0) delete q.akten[p.id]; }
     if (p.abt.recherche >= 3) { const q = rivale(S, p); if (q) p.akten[q.id] = Math.min(4, r1((p.akten[q.id] || 0) + .7)); }
     if (p.abt.abwehr >= 2 && S.round % 3 === 0 && p.fallen.length < 2) p.fallen.push('dementi');
-    const inc = Math.round((30 + Math.pow(p.members, .5) * .13 + p.pct * .5 + (p.seats ? 6 : 0) + L.reduce((a, l) => a + 2 + LAENDER[l].ew * .3, 0) - 3 * Object.values(p.buero).reduce((a, b) => a + b, 0) + [0, 12, 27, 47][p.abt.finanzen] + (amt(S, p, 'haushalt') ? 25 : 0)) * (p.trait === 'finanz' ? 1.2 : 1));
+    const inc = Math.round((30 + Math.pow(p.members, .5) * .13 + p.pct * .5 + (p.seats ? 6 : 0) + L.reduce((a, l) => a + 2 + LAENDER[l].ew * .3, 0) - 3 * Object.values(p.buero).reduce((a, b) => a + b, 0) + [0, 12, 27, 47][p.abt.finanzen] + (amt(S, p, 'haushalt') ? 25 : 0)) * (p.sparsam || 1));
     p.money += inc; p.income = inc; p.sperre = p.sperreNeu || 0; p.sperreNeu = 0;
     const floor = 10 + p.pct * 1.3 + (isGov(S, p.id) ? 12 : 0); if (p.aw > floor) p.aw = Math.max(floor, p.aw - (p.aw - floor) * .045);
     p.trust += (50 - p.trust) * .04 + (S.gov?.kanzler === p.id ? .6 : 0); p.unity += (62 - p.unity) * .05;
@@ -636,6 +727,7 @@ function election(S) {
   res.forEach((r, i) => { const p = party(S, r.id); p.pct = r.pct; p.seats = r.seats; let pt = Math.round(r.pct); if (r.seats) pt += 5; if (i === 0) pt += 10; pt = Math.round(pt * (1 + .5 * Math.min(4, S.wahlNr - 1))); p.points += pt; r.points = pt; p.money += Math.round(r.pct * 3); if (r.seats) p.aw = Math.max(p.aw, 30 + r.pct * .8); });
   S.prevGov = S.gov; S.gov = null; S.neuwahl = false; S.pressure = 0; S.bills = [];
   for (const p of S.parties) { p.ready = !p.human || p.bot; p.plan = null; }
+  for (const g of shuffle(S, S.groups).slice(0, 3)) { geschmack(S, g); for (const p of S.parties) { delete p.wissen[g.id]; p.knows = p.knows.filter(x => x !== g.id); } }
   if (S.wahlen >= S.L.wahlen || S.wahlNr >= Math.ceil(S.L.wahlen * 1.5)) { S.phase = 'ende'; return; }
   S.phase = 'koalition';
   S.koal = { order: res.filter(r => r.seats).map(r => r.id), idx: 0, tries: 0, offer: null, log: [] };
@@ -719,21 +811,13 @@ export const allReady = S => (S.phase === 'monat' || S.phase === 'programm') && 
 export const ranking = S => [...S.parties].sort((a, b) => b.points - a.points || b.poll - a.poll);
 export function setBot(S, id, on) { // Mitspieler weg: KI übernimmt
   const p = party(S, id); if (!p?.human) return; p.bot = on;
-  if (on && S.phase === 'programm' && !p.ready) setProgramm(S, id, { pos: p.pos, focus: p.focus, trait: 'basis' });
+  if (on && S.phase === 'programm' && !p.ready) setProgramm(S, id, { pos: p.pos, focus: p.focus, stil: 'trick' });
   if (S.phase === 'monat') { p.ready = on || !!p.plan; if (on && !S.kiPlan[id]) S.kiPlan[id] = aiPlan(S, p); }
   if (on && S.phase === 'koalition') { const o = S.koal.offer; if (o && o.partner.includes(id) && !o.ans[id]) koalAnswer(S, id, koalScore(S, id, o) > 0); else koalAdvance(S); }
 }
 export const bedroht = (S, id) => S.parties.reduce((a, q) => Math.max(a, q.akten?.[id] || 0), 0);
 export function rat(S, p) { // Ein konkreter Hinweis, wo es gerade klemmt
-  const g = isGov(S, p.id), A = S.bedroht ?? bedroht(S, p.id), bald = LK.filter(l => S.states[l].lt <= 2 && S.states[l].holder !== p.id).map(l => ({ l, d: Math.max(...S.parties.map(q => S.states[l].sup[q.id])) - S.states[l].sup[p.id] })).sort((a, b) => a.d - b.d)[0];
-  if (A >= 2) return 'Jemand sammelt Material über euch. Ein Team auf „Aufräumen“ schützt euch.';
-  if (p.unity < 35) return 'Ihr zerfleischt euch gerade. Räumt auf oder spielt einen Parteitag.';
-  if (g && S.pressure > 60) return 'Der Neuwahldruck ist hoch! Bürgerdialoge und eine bessere Lage helfen.';
-  if (Object.values(p.akten || {}).some(x => x >= 3)) return 'Ihr habt eine dicke Akte. Kurz vor der Wahl tut sie am meisten weh.';
-  if (bald && bald.d < 7) return `${LAENDER[bald.l].name} wählt bald, und ihr seid nah dran. Alle Teams dahin!`;
-  if (p.money > 110 && S.restMonate > 3) return 'Ihr sitzt auf viel Geld. Baut die Zentrale aus, das zahlt sich jeden Monat aus.';
-  if (p.aw < 28) return 'Klein anfangen: Macht ein kleines Land zu eurer Hochburg, statt überall ein bisschen zu sein.';
-  if (S.gov && !g && zufrieden(S) < 45) return 'Das Land ist unzufrieden. Zeit für eine Neuwahl-Demo!';
-  if (!p.fallen?.length) return 'Eine Falle auf der Hand? Leg sie aus, bevor euch jemand angreift.';
-  return 'Schaut, wo sich die Gegner sammeln. Oft ist das Land nebenan leichter zu holen.';
+  const g = isGov(S, p.id), A = S.bedroht ?? bedroht(S, p.id), bald = LK.filter(l => S.states[l].lt <= 2 && S.states[l].holder !== p.id).map(l => ({ l, d: Math.max(...S.parties.map(q => S.states[l].sup[q.id])) - S.states[l].sup[p.id] })).sort((a, b) => a.d - b.d)[0], w = Object.keys(p.wissen).find(k => Object.values(p.wissen[k].k).includes(2) && Object.values(p.wissen[k].t).includes(2)), sonne = LK.find(l => S.states[l].wetter === 'sonne' && p.praes[l] > 2);
+  const T = [A >= 2 && 'Psst, jemand sammelt Material über dich! Schick ein Team zum Aufräumen.', p.unity < 35 && 'Bei euch fliegen die Fetzen. Räum auf oder mach Teambuilding.', g && S.pressure > 60 && 'Der Neuwahldruck ist hoch! Bürgerdialoge helfen.', Object.values(p.akten || {}).some(x => x >= 3) && 'Deine Akte ist richtig dick. Kurz vor der Wahl knallt sie am lautesten.', bald && bald.d < 7 && `${LAENDER[bald.l].name} wählt bald, und du bist nah dran. Alle dahin!`, w && `Du weißt jetzt, worauf diese Gruppe steht: ${GROUPS[w].name}. Hau eine große Kampagne raus!`, !w && S.round < 6 && 'Bei Kampagnen gilt: ausprobieren und merken. Ändere immer nur eine Sache, dann weißt du, woran es lag.', p.money > 130 && S.restMonate > 3 && 'Du sitzt auf viel Geld. Bau die Zentrale aus!', p.aw < 28 && 'Mach ein kleines Land zu deiner Hochburg, statt überall ein bisschen zu sein.', sonne && `In ${LAENDER[sonne].name} scheint die Sonne. Perfekt für eine Kundgebung.`, S.gov && !g && zufrieden(S) < 45 && 'Das Land ist unzufrieden. Zeit für eine Neuwahl-Demo!', !p.fallen?.length && 'Leg eine Falle aus. Der Nächste, der dir einen Streich spielt, wird sich wundern.'].filter(Boolean);
+  return T[(S.round + (p.ready ? 1 : 0)) % Math.max(1, Math.min(3, T.length))] || 'Läuft bei dir! Schau mal, wem du als Nächstes Stimmen klauen kannst.';
 }

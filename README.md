@@ -1,6 +1,6 @@
 # Politivo
 
-Politik-Strategiespiel fürs Handy, allein gegen KI oder mit bis zu acht Leuten.
+Politik-Strategiespiel fürs Handy, allein gegen KI oder mit bis zu acht Leuten: Kampagnen bauen, Streiche spielen, Deals schließen und brechen, Mini-Spiele gewinnen, regieren.
 
 ## Was wo liegt
 
@@ -8,9 +8,11 @@ Politik-Strategiespiel fürs Handy, allein gegen KI oder mit bis zu acht Leuten.
 |---|---|
 | `src/data.js` | Parteien, Themen, Taktikkarten, Zentrale, Gesetze, Ereignisse. Hier lässt sich am leichtesten etwas ändern |
 | `src/karte.js` | Deutschlandkarte (nach „Germany“ von Victor Cazanave, CC BY 4.0) |
-| `src/ton.js` | Musik und Geräusche, live erzeugt |
+| `src/spass.js` | Stärken, Aktionen vor Ort, Kampagnen-Baukasten, Mini-Spiele, Herausforderungen, Erklär-Show |
+| `src/ton.js` | Hintergrundlied, Wahlnacht-Musik und Geräusche |
+| `musik/hintergrund.m4a` | „Away“ von Patrick Patrikios (YouTube Audio Library). Steckt nur im fertigen Spiel, die Datei selbst liegt nicht im öffentlichen Ordner |
 | `src/engine.js` | Spielregeln und KI |
-| `src/spiel.jsx`, `app.jsx`, `helfer.jsx`, `style.css` | Oberfläche und Helfer Urni |
+| `src/monat.jsx`, `spiel.jsx`, `spiele.jsx`, `show.jsx`, `plakat.jsx`, `app.jsx`, `helfer.jsx`, `style.css` | Oberfläche, Mini-Spiele, Erklär-Show und Helfer Urni |
 | `src/net.js`, `host.js` | Lobby und Verbindung zwischen den Handys |
 | `android/` | Android-App |
 | `ios/` | iPhone-App als Xcode-Projekt |
@@ -39,4 +41,4 @@ Im selben WLAN läuft alles direkt über das Handy des Gastgebers. Übers Intern
 
 ## Zu den Parteien
 
-Die Positionen echter Parteien sind auf acht Themen vereinfacht, nach den Wahlprogrammen zur Bundestagswahl 2025. Alle Startprogramme haben im Spiel dieselbe Zugkraft bei den Wählern.
+Die Positionen echter Parteien sind auf acht Themen vereinfacht, nach den Wahlprogrammen zur Bundestagswahl 2025. Alle Startprogramme haben im Spiel dieselbe Zugkraft bei den Wählern. Ein Feinausgleich (`FEIN` in `src/engine.js`) sorgt dafür, dass in Testpartien jede Partei ungefähr gleich oft gewinnt.

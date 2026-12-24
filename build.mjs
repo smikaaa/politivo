@@ -5,13 +5,15 @@ const f = (pkg, name) => readFileSync(`node_modules/@fontsource/${pkg}/files/${p
 const fonts = [400, 500, 600, 700].map(w => ['Inter', 'inter', w])
   .map(([fam, pkg, w]) => `@font-face{font-family:'${fam}';font-weight:${w};font-display:block;src:url(data:font/woff2;base64,${f(pkg, w)}) format('woff2')}`).join('\n');
 const r = await build({ entryPoints: ['src/app.jsx'], bundle: true, write: false, minify: true, format: 'iife', target: ['es2020', 'safari15', 'chrome87'], jsxFactory: 'h', jsxFragment: 'Fragment', loader: { '.js': 'js' }, legalComments: 'none' });
+// Hintergrundmusik (nur als Teil des Spiels, die Datei selbst liegt nicht im öffentlichen Ordner)
+const musik = existsSync('musik/hintergrund.m4a') ? readFileSync('musik/hintergrund.m4a').toString('base64') : ''; if (!musik) console.log('Achtung: musik/hintergrund.m4a fehlt, es läuft nur die eingebaute Musik');
 const css = (await build({ entryPoints: ['src/style.css'], write: false, minify: true, target: ['safari15', 'chrome87'] })).outputFiles[0].text;
 const html = `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><title>Politivo</title>
-<meta name="claude:search" content="Politivo ist ein deutsches Politik-Strategiespiel fürs Handy. Man wählt eine echte, fiktive oder eigene Partei, schreibt das Wahlprogramm, macht Wahlkampf, schafft die Fünfprozenthürde, verhandelt Koalitionen und regiert oder erzwingt Neuwahlen. Dunkle, reduzierte Oberfläche mit Ringen, Kacheln und dem Helfer Urni, einer kleinen Wahlurne.">
+<meta name="claude:search" content="Politivo ist ein deutsches Politik-Strategiespiel fürs Handy. Man wählt eine echte oder eigene Partei, baut Kampagnen, spielt Streiche, verhandelt Deals, gewinnt Mini-Spiele, bildet Koalitionen oder erzwingt Neuwahlen. Dunkle, reduzierte Oberfläche mit Deutschlandkarte und dem Helfer Urni, einer kleinen Wahlurne.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Politivo"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>${fonts}
-${css}</style></head><body><div id="app"></div><script>window.POLITIVO_BUILD=${BUILD};window.POLITIVO_ADRESSE=${JSON.stringify(updateAdresse)};if(![].at)Array.prototype.at=function(i){return this[i<0?this.length+i:i]}</script><script>${r.outputFiles[0].text.replace(/<\/script/g, '<\\/script')}</script></body></html>`;
+${css}</style></head><body><div id="app"></div><script>window.POLITIVO_BUILD=${BUILD};window.POLITIVO_ADRESSE=${JSON.stringify(updateAdresse)};if(![].at)Array.prototype.at=function(i){return this[i<0?this.length+i:i]}</script>${musik ? `<script>window.POLITIVO_MUSIK="${musik}"</script>` : ''}<script>${r.outputFiles[0].text.replace(/<\/script/g, '<\\/script')}</script></body></html>`;
 mkdirSync('www', { recursive: true }); writeFileSync('www/index.html', html); console.log('www/index.html', (html.length / 1024).toFixed(0) + ' KB');
 
 // Unterschriebenes Update-Paket: update/version.txt und update/politivo.update auf den Update-Ordner im Netz legen

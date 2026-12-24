@@ -105,21 +105,11 @@ export const REAL = {
 
 export const EIGENE_FARBEN = ['#D7263D','#E46A1A','#E0B400','#6B8E23','#2E8B57','#0E8C8C','#1C6DD0','#5B3FA8','#B0307C','#6D4C41','#33415C','#17162B'];
 
-// ---------- Startvorteile ----------
-export const TRAITS = {
-  basis:   { name: 'Starke Basis', desc: 'Mehr Mitglieder, stärkere Teams' },
-  medien:  { name: 'Medienprofis', desc: 'Alles, was bekannt macht, wirkt stärker' },
-  finanz:  { name: 'Volle Kasse', desc: 'Mehr Geld, jeden Monat' },
-  serioes: { name: 'Guter Ruf', desc: 'Mehr Vertrauen, Angriffe treffen halb' },
-  daten:   { name: 'Datenteam', desc: 'Abteilung Daten gleich auf Stufe 1' },
-};
-
 // ---------- Aufträge für Teams ----------
 // Jedes Team bekommt pro Monat einen Auftrag. wo: Bundesland, partei, thema oder nichts
 export const AUFTRAG = {
-  wk:     { name: 'Wahlkampf', wo: 'land', desc: 'Präsenz aufbauen. Sind andere auch da, gewinnt der Stärkere.' },
-  buero:  { name: 'Büro bauen', wo: 'land', cost: 40, desc: 'Bleibt für immer und stärkt Teams vor Ort. Kostet 3 T€ Miete im Monat.' },
-  stoer:  { name: 'Stören', wo: 'land', desc: 'Senkt die Präsenz eines Gegners. Ist er selbst vor Ort, geht es oft schief.' },
+  wk:     { name: 'Aktion vor Ort', wo: 'land' },
+  buero:  { name: 'Büro bauen', wo: 'land', cost: 40, desc: 'Bleibt für immer und stärkt eure Aktionen dort. 3 T€ Miete im Monat.' },
   akte:   { name: 'Ermitteln', wo: 'partei', desc: 'Sammelt Material über einen Gegner.' },
   innen:  { name: 'Aufräumen', desc: 'Schwächt Akten, die andere über euch haben. Mehr Einheit.' },
   demo:   { name: 'Neuwahl-Demo', wer: 'opp', cost: 25, desc: 'Mehr Neuwahldruck, vor allem wenn das Land unzufrieden ist.' },
@@ -128,41 +118,39 @@ export const AUFTRAG = {
   dialog: { name: 'Bürgerdialog', wer: 'reg', cost: 10, desc: 'Senkt den Neuwahldruck.' },
   ressort:{ name: 'Sofortprogramm', wer: 'ressort', wo: 'ressort', desc: 'Verbessert die Lage aus einem eurer Ministerien.' },
 };
-export const VOLL = 20; // Aufpreis für ein Team mit voller Kraft (in Tausend Euro)
 
 // ---------- Taktikkarten ----------
 // typ: angriff, falle, plus. ziel: partei, land, gruppe, thema. n: wie oft im Stapel
 const T = (typ, name, cost, desc, ziel, n = 3, wer) => ({ typ, name, cost, desc, ziel, n, wer });
 export const TAKTIK = {
-  schlamm:   T('angriff', 'Schlammschlacht', 10, 'Gegner verliert 8 Vertrauen, ihr 3.', 'partei', 4),
-  entlarven: T('angriff', 'Entlarvt', 15, 'Kostet Vertrauen. Doppelt, wenn der Gegner gerade den Kurs gewechselt hat.', 'partei', 3),
+  bart:      T('angriff', 'Bart-Attacke', 10, 'Malt Bärte auf alle Plakate. Halbiert die Präsenz des Stärksten in einem Land.', 'land', 4),
+  torte:     T('angriff', 'Tortenwurf', 10, 'Mitten ins Gesicht: 8 Vertrauen weg. Ihr werdet dafür bekannter.', 'partei', 4),
+  remix:     T('angriff', 'Autotune-Remix', 15, 'Die Rede wird zum Sommerhit. Gegner −6 Vertrauen, ihr +6 Bekanntheit.', 'partei', 3),
+  pizza:     T('angriff', '40 Pizzen bestellt', 5, 'Mit extra Ananas. Der Gegner zahlt 30 T€.', 'partei', 4),
+  tresor:    T('angriff', 'Griff in den Tresor', 15, 'Klaut bis zu 45 T€.', 'partei', 3),
+  shitstorm: T('angriff', 'Shitstorm', 15, 'Gegner −11 Vertrauen. Kann euch selbst treffen.', 'partei', 3),
+  chat:      T('angriff', 'Gruppenchat-Leak', 20, 'Alle lesen mit. Gegner −15 Einheit.', 'partei', 3),
+  schluessel:T('angriff', 'Autoschlüssel versteckt', 20, 'Der Gegner hat nächsten Monat ein Team weniger.', 'partei', 3),
   abwerben:  T('angriff', 'Überläufer', 20, 'Klaut ein Achtel der Mitglieder.', 'partei', 3),
-  spender:   T('angriff', 'Spender abwerben', 10, 'Klaut bis zu 45 T€.', 'partei', 3),
-  leak:      T('angriff', 'Chat-Leak', 25, 'Gegner verliert 15 Einheit.', 'partei', 3),
-  shitstorm: T('angriff', 'Shitstorm', 15, 'Gegner verliert 11 Vertrauen. Kann euch selbst treffen.', 'partei', 3),
-  klage:     T('angriff', 'Einstweilige Verfügung', 20, 'Gegner hat nächsten Monat ein Team weniger.', 'partei', 3),
-  maulwurf:  T('angriff', 'Maulwurf', 15, 'Zeigt Hand und Mission des Gegners. Akte +1.', 'partei', 2),
-  kleben:    T('angriff', 'Plakate überkleben', 10, 'Halbiert die Präsenz des stärksten Gegners in einem Land.', 'land', 4),
-  dementi:   T('falle', 'Dementi', 10, 'Wehrt den nächsten Angriff ab.', null, 4),
-  gegen:     T('falle', 'Gegenschlag', 20, 'Der nächste Angriff trifft den Angreifer.', null, 3),
+  maulwurf:  T('angriff', 'Maulwurf', 15, 'Zeigt Karten und Mission des Gegners. Akte +1.', 'partei', 2),
+  dementi:   T('falle', 'Dementi', 10, 'Wehrt den nächsten Streich ab.', null, 4),
+  gegen:     T('falle', 'Spiegel', 20, 'Der nächste Streich trifft den, der ihn spielt.', null, 3),
   anwalt:    T('falle', 'Staranwalt', 15, 'Die nächste Akte gegen euch wirkt nur halb.', null, 3),
-  viral:     T('plus', 'Viraler Clip', 10, 'Bekanntheit +10.', null, 4),
+  viral:     T('plus', 'Tanzvideo', 10, 'Bekanntheit +10. Peinlich, aber es wirkt.', null, 4),
   prime:     T('plus', 'Primetime', 30, 'Bekanntheit +8, Vertrauen +5.', null, 3),
-  konzert:   T('plus', 'Promi-Konzert', 25, 'Präsenz +3 in einem Land.', 'land', 3),
+  konzert:   T('plus', 'Überraschungskonzert', 25, 'Präsenz +3 in einem Land.', 'land', 3),
   bus:       T('plus', 'Bustour', 20, 'Präsenz +1 in einem Land und allen Nachbarn.', 'land', 4),
   blitz:     T('plus', 'Blitzbüro', 25, 'Sofort ein Büro, ohne Team.', 'land', 3),
-  extra:     T('plus', 'Überstunden', 0, 'Zwei Teams mehr in diesem Monat. Einheit −7.', null, 4),
-  crowd:     T('plus', 'Crowdfunding', 0, 'Rund 40 T€ und neue Mitglieder.', null, 4),
-  gross:     T('plus', 'Großspender', 0, '95 T€. Fliegt es auf, kostet es 11 Vertrauen.', null, 3),
-  verspr:    T('plus', 'Wahlversprechen', 10, 'Eine Wählergruppe steht fest zu euch.', 'gruppe', 3),
-  kapern:    T('plus', 'Thema kapern', 15, 'Ein Thema wird für alle wichtig.', 'thema', 3),
-  partei:    T('plus', 'Parteitag', 20, 'Einheit +18, Vertrauen +3.', null, 3),
-  boykott:   T('plus', 'Boykott', 10, 'In einem Land zählt diesen Monat kein Wahlkampf.', 'land', 2),
-  allianz:   T('plus', 'Geheime Absprache', 10, 'Ihr kämpft diesen Monat nicht gegeneinander. Verhältnis steigt.', 'partei', 3),
-  nachschub: T('plus', 'Krisensitzung', 0, 'Nächsten Monat drei Karten mehr.', null, 2),
+  extra:     T('plus', 'Nachtschicht', 0, 'Zwei Teams mehr in diesem Monat. Einheit −7.', null, 4),
+  crowd:     T('plus', 'Flohmarkt', 0, 'Rund 40 T€ und neue Mitglieder.', null, 4),
+  gross:     T('plus', 'Koffer voller Geld', 0, '95 T€. Fliegt es auf, kostet es 11 Vertrauen.', null, 3),
+  partei:    T('plus', 'Teambuilding', 20, 'Einheit +18, Vertrauen +3.', null, 3),
+  allianz:   T('plus', 'Kaffee trinken', 5, 'Das Verhältnis zu einer Partei wird viel besser.', 'partei', 2),
+  nachschub: T('plus', 'Geistesblitz', 0, 'Nächsten Monat drei Karten mehr.', null, 2),
   endspurt:  T('plus', 'Endspurt', 30, 'Präsenz +0,7 in allen Ländern.', null, 3),
-  strasse:   T('plus', 'Straßenprotest', 10, 'Neuwahldruck +12.', null, 3, 'opp'),
-  bonus:     T('plus', 'Amtsbonus', 0, 'Vertrauen +7, Neuwahldruck −12.', null, 3, 'reg'),
+  wette:     T('plus', 'Frechheit siegt', 0, 'Münzwurf: +90 T€ oder −40 T€.', null, 3),
+  strasse:   T('plus', 'Hupkonzert', 10, 'Neuwahldruck +12.', null, 3, 'opp'),
+  bonus:     T('plus', 'Staatsbesuch', 0, 'Vertrauen +7, Neuwahldruck −12.', null, 3, 'reg'),
   geschenk:  T('plus', 'Wahlgeschenk', 0, 'Alle Gruppen mögen euch mehr, die Staatskasse leidet.', null, 3, 'reg'),
 };
 
@@ -171,8 +159,8 @@ export const ABT = {
   basis:     { name: 'Basis', stufen: ['+1 Team', 'Teams sind stärker', '+1 Team'] },
   medien:    { name: 'Medien', stufen: ['Jeden Monat bekannter', 'Karten 30 % billiger', '3 Karten pro Monat'] },
   finanzen:  { name: 'Finanzen', stufen: ['+12 T€ pro Monat', '+15 T€ pro Monat', '+20 T€ pro Monat'] },
-  daten:     { name: 'Daten', stufen: ['Siegchancen, 3 Wählergruppen', 'Alle Wählergruppen', 'Ihr seht gegnerische Teams'] },
-  abwehr:    { name: 'Abwehr', stufen: ['Angriffe treffen schwächer', 'Alle 3 Monate ein Dementi', 'Angriffe treffen kaum noch'] },
+  daten:     { name: 'Daten', stufen: ['Siegchancen, 3 Geschmäcker', 'Alle Geschmäcker', 'Ihr seht gegnerische Teams'] },
+  abwehr:    { name: 'Abwehr', stufen: ['Streiche treffen schwächer', 'Alle 3 Monate ein Dementi', 'Streiche treffen kaum noch'] },
   recherche: { name: 'Recherche', stufen: ['Akten wachsen schneller', 'Akten treffen härter', 'Akte über den Stärksten wächst allein'] },
 };
 export const ABT_KOSTEN = [60, 120, 220];
@@ -268,58 +256,50 @@ export const EVENTS = {
 // wann: immer | opp | reg | kanzler | bt. risk: Wahrscheinlichkeit p, dass eff zusätzlich eintritt
 const O = (label, eff, risk) => ({ label, eff, risk });
 export const CARDS = {
-  spender: { title: 'Ein Konzern will spenden', text: 'Er bietet eine große Summe an und erwartet nichts. Sagt er.', opts: [
-    O('Annehmen und offenlegen', { money: 70, trust: -3 }), O('Still annehmen', { money: 110 }, { p: .4, text: 'Die Spende wird bekannt', eff: { trust: -13 } }), O('Ablehnen und darüber reden', { trust: 6 })] },
-  foto: { title: 'Peinliches Foto aus dem Ortsverband', text: 'Es geht gerade durch alle Netzwerke.', opts: [
-    O('Sofort entschuldigen', { trust: 2, unity: -4 }), O('Mit Humor kontern', { aw: 5 }, { p: .4, text: 'Der Witz kommt nicht an', eff: { trust: -7 } }), O('Aussitzen', { trust: -4 })] },
-  jugend: { title: 'Die Jugendorganisation rebelliert', text: 'Sie will einen mutigeren Auftritt und droht mit Boykott.', opts: [
-    O('Mehr Plätze auf der Liste geben', { unity: 6, bond: { jung: .7 }, bondNeg: { rente: -.3 } }), O('Ein Budget für eigene Aktionen', { money: -25, unity: 4, aw: 3 }), O('Hart bleiben', { unity: -7, trust: 2 })] },
-  interview: { title: 'Schwieriges Interview', text: 'Die Moderation fragt dreimal nach einer Zahl aus eurem Programm.', opts: [
-    O('Zugeben, dass ihr nachschauen müsst', { trust: 4, aw: 1 }), O('Eine Zahl schätzen', { trust: 1, aw: 3 }, { p: .5, text: 'Die Zahl war falsch', eff: { trust: -9 } }), O('Das Thema wechseln', { aw: 3, trust: -3 })] },
-  hack: { title: 'Eure Website wurde gehackt', text: 'Mitgliederdaten könnten offen im Netz stehen.', opts: [
-    O('Alle sofort informieren', { trust: 4, members: -400 }), O('Fachfirma beauftragen', { money: -30, trust: 1 }), O('Erst einmal abwarten', {}, { p: .55, text: 'Die Daten tauchen auf', eff: { trust: -11, members: -800 } })] },
-  bauern: { title: 'Traktoren vor der Parteizentrale', text: 'Landwirte wollen wissen, wo ihr steht.', opts: [
-    O('Rausgehen und zuhören', { bond: { land: .8 }, trust: 1 }), O('Zum runden Tisch einladen', { bond: { land: .4 }, trust: 3, money: -8 }), O('Auf Klimaziele verweisen', { bond: { jung: .5, stadt: .4 }, bondNeg: { land: -.7 } })] },
-  streik: { title: 'Pflegekräfte bitten um Unterstützung', text: 'Sie streiken seit zwei Wochen.', opts: [
-    O('Am Streik teilnehmen', { bond: { oeffi: .8, gering: .3 }, bondNeg: { selbst: -.5 } }), O('Als Vermittler auftreten', { trust: 4, aw: 2 }), O('Zur Rückkehr an die Arbeit mahnen', { bond: { selbst: .6, rente: .3 }, bondNeg: { oeffi: -.8 } })] },
-  promi: { title: 'Ein Musiker will für euch werben', text: 'Millionen folgen ihm. Er sagt allerdings immer, was er denkt.', opts: [
-    O('Gemeinsames Konzert', { aw: 9, money: -20 }, { p: .3, text: 'Er lästert über euer Programm', eff: { unity: -8, trust: -3 } }), O('Nur ein kurzes Video', { aw: 4 }), O('Freundlich absagen', { trust: 2 })] },
-  austritt: { title: 'Bekanntes Mitglied droht zu gehen', text: 'Es kritisiert euren Kurs öffentlich.', opts: [
-    O('Persönlich umstimmen', { unity: 5, trust: -1 }), O('Ziehen lassen', { unity: -3, members: -500, trust: 3 }), O('Ein Amt anbieten', { unity: 7, trust: -5 })] },
-  faktencheck: { title: 'Faktencheck zu eurer Kampagne', text: 'Eine Redaktion findet einen Fehler auf euren Plakaten.', opts: [
-    O('Plakate austauschen', { money: -25, trust: 5 }), O('Fehler online korrigieren', { trust: 1 }), O('Den Medien Parteilichkeit vorwerfen', { trust: -6, unity: 5, aw: 3 })] },
-  schule: { title: 'Einladung in eine Berufsschule', text: '300 Azubis, keine vorbereiteten Fragen.', opts: [
-    O('Hingehen, ohne Kameras', { bond: { jung: .7, industrie: .3 }, trust: 2 }), O('Hingehen, mit Kameras', { bond: { jung: .3 }, aw: 5 }), O('Termin absagen', { money: 5, bondNeg: { jung: -.4 } })] },
-  mittelstand: { title: 'Handwerkskammer lädt ein', text: 'Alle klagen über Papierkram.', opts: [
-    O('Bürokratieabbau versprechen', { bond: { selbst: .7, industrie: .4 }, trust: -1 }), O('Ehrlich sagen, was geht', { trust: 5 }), O('Nur ein Grußwort schicken', { bondNeg: { selbst: -.3 } })] },
-  meme: { title: 'Ein Versprecher wird zum Hit', text: 'Das halbe Netz macht Witze über euch.', opts: [
-    O('Selbst mitlachen', { aw: 6, trust: 1 }), O('Als T-Shirt verkaufen', { money: 25, aw: 4, unity: -3 }), O('Löschen lassen', { trust: -5, aw: 5 })] },
-  leiter: { title: 'Zwei wollen auf Listenplatz eins', text: 'Beide Lager sammeln Unterschriften.', opts: [
-    O('Mitglieder abstimmen lassen', { unity: 6, money: -20, members: 500 }), O('Doppelspitze', { unity: 4, trust: -2 }), O('Der Vorstand entscheidet', { unity: -6, trust: 1, money: 5 })] },
-  kita: { title: 'Kita vor dem Aus', text: 'Eltern bitten alle Parteien um Hilfe.', opts: [
-    O('Spendenlauf organisieren', { money: -15, bond: { familien: .8 }, members: 300 }), O('Im Netz bekannt machen', { bond: { familien: .4 }, aw: 3 }), O('An die Stadt verweisen', { bondNeg: { familien: -.4 } })] },
-  tafel: { title: 'Die Tafel sucht Freiwillige', text: 'So viele Menschen standen noch nie an.', opts: [
-    O('Mitglieder packen mit an', { bond: { gering: .8 }, unity: 3 }), O('Geld geben', { money: -20, bond: { gering: .5 }, trust: 2 }), O('Eine Pressemitteilung schreiben', { aw: 2, trust: -2 })] },
-  senioren: { title: 'Seniorenbeirat lädt zum Kaffee', text: 'Es geht um Rente, Bus und Bankfilialen.', opts: [
-    O('Einen Nachmittag Zeit nehmen', { bond: { rente: .7 } }), O('Sprechstunden bundesweit starten', { money: -25, bond: { rente: .9 }, trust: 2 }), O('Kurzes Video schicken', { bondNeg: { rente: -.3 }, aw: 1 })] },
-  leck: { title: 'Internes Strategiepapier ist öffentlich', text: 'Darin stehen wenig schmeichelhafte Sätze über Wähler.', opts: [
-    O('Um Entschuldigung bitten', { trust: -2, unity: -2 }), O('Echtheit bestreiten', { trust: 0 }, { p: .5, text: 'Die Echtheit wird belegt', eff: { trust: -14 } }), O('Verantwortliche entlassen', { trust: 2, unity: -8 })] },
-  pakt: { title: 'Fairnessabkommen', text: 'Eine Stiftung schlägt allen Parteien Regeln für den Wahlkampf vor.', opts: [
-    O('Unterschreiben', { trust: 5, aw: -1 }), O('Unterschreiben und bewerben', { trust: 4, aw: 3, money: -20 }), O('Ablehnen', { trust: -3, unity: 3 })] },
-  // Opposition
-  leak_gov: { wann: 'oppbt', title: 'Hinweis aus einem Ministerium', text: 'Jemand gibt euch vertrauliche Unterlagen über die Regierung.', opts: [
-    O('An die Presse geben', { aw: 5, pressure: 9 }, { p: .3, text: 'Die Unterlagen waren gefälscht', eff: { trust: -10 } }), O('Im Ausschuss vorlegen', { trust: 4, pressure: 4 }), O('Zurückgeben', { trust: 3 })] },
-  angebot: { wann: 'opp', title: 'Die Regierung bietet Zusammenarbeit an', text: 'Bei einem wichtigen Vorhaben braucht sie eure Hilfe.', opts: [
-    O('Mitmachen', { trust: 6, pressure: -6 }), O('Bedingungen stellen', { trust: 2, aw: 3 }), O('Ablehnen und Neuwahl fordern', { pressure: 8, trust: -3 })] },
-  // Regierung
-  krach: { wann: 'reg', title: 'Streit in der Regierung', text: 'Zwei Ministerien arbeiten gegeneinander.', opts: [
-    O('Nachtsitzung bis zur Einigung', { pressure: -5, unity: -3 }), O('Den Streit öffentlich austragen', { aw: 4, unity: 4, pressure: 7 }), O('Nachgeben', { pressure: -4, trust: -3, unity: -3 })] },
-  notlage: { wann: 'reg', title: 'Unwetter zerstört Ortschaften', text: 'Die Menschen erwarten schnelle Hilfe.', opts: [
-    O('Milliarden-Soforthilfe', { ind: { haushalt: -6, soziales: 5 }, trust: 5 }), O('Vor Ort anpacken', { trust: 3, aw: 3 }), O('Auf Versicherungen verweisen', { ind: { haushalt: 2 }, trust: -8, pressure: 5 })] },
-  sparen: { wann: 'reg', title: 'Der Haushalt geht nicht auf', text: 'Irgendwo muss gekürzt werden.', opts: [
-    O('Bei der Verwaltung sparen', { ind: { haushalt: 5, soziales: -2 }, bondNeg: { oeffi: -.6 } }), O('Investitionen verschieben', { ind: { haushalt: 5, wirtschaft: -3 } }), O('Neue Schulden aufnehmen', { ind: { haushalt: -4, wirtschaft: 3 }, trust: -2 })] },
-  ruecktritt: { wann: 'reg', title: 'Vorwürfe gegen euer Kabinettsmitglied', text: 'Es geht um Reisen auf Staatskosten.', opts: [
-    O('Rücktritt', { trust: 4, unity: -6 }), O('Untersuchung einleiten', { trust: 1 }, { p: .45, text: 'Die Vorwürfe stimmen', eff: { trust: -9, pressure: 5 } }), O('Vertrauen aussprechen', { unity: 4, trust: -5, pressure: 3 })] },
+  koffer: { title: 'Ein Koffer vor der Tür', text: 'Darin: ein Haufen Geld und ein Zettel. „Viel Glück!“', opts: [
+    O('Behalten', { money: 110 }, { p: .4, text: 'Der Koffer war geklaut', eff: { trust: -13 } }), O('Zur Polizei bringen', { trust: 7 }), O('Öffentlich verlosen', { aw: 8, members: 900 }), O('Den Koffer beim Rivalen abstellen', { aw: 2, unity: 4 }, { p: .45, text: 'Die Kamera hat alles gefilmt', eff: { trust: -10 } }), O('Im Garten vergraben', { money: 55, unity: -4 })] },
+  foto: { title: 'Dein Partyfoto ist im Netz', text: 'Mit Krawatte um den Kopf. Halb Deutschland lacht.', opts: [
+    O('Als Plakat drucken', { aw: 10, money: -20 }, { p: .3, text: 'Die Älteren sind entsetzt', eff: { trust: -7 } }), O('„Das war mein Zwilling“', { aw: 5 }, { p: .6, text: 'Glaubt dir keiner', eff: { trust: -9 } }), O('Ehrlich dazu stehen', { trust: 4, aw: 2 }), O('Ein noch schlimmeres Foto vom Rivalen suchen', { aw: 4, trust: -3, unity: 3 }), O('Offline gehen', { trust: -4, unity: 2 })] },
+  strom: { title: 'Stromausfall bei deiner Rede', text: 'Kein Mikro, kein Licht, 800 Leute im Dunkeln.', opts: [
+    O('Einfach brüllen', { trust: 6 }, { p: .4, text: 'Stimme weg, eine Woche lang', eff: { trust: -10, aw: 4 } }), O('Alle Handys an, Lichtermeer', { aw: 9, bond: { jung: .5 } }), O('Ein Lied anstimmen', { aw: 7, bond: { rente: .6 } }, { p: .3, text: 'Falscher Text, falscher Ton', eff: { trust: -5 } }), O('Nach Hause schicken', { trust: -4 }), O('Freibier im Dunkeln', { money: -15, bond: { familien: .3, land: .6 }, aw: 3 })] },
+  jugend: { title: 'Deine Jugend rebelliert', text: 'Sie haben dein Büro besetzt und Pizza bestellt. Auf deine Rechnung.', opts: [
+    O('Mitessen und zuhören', { unity: 6, money: -10 }), O('Ihnen das Mikro geben', { aw: 7, bond: { jung: .8 } }, { p: .35, text: 'Sie beleidigen alle Rentner', eff: { bondNeg: { rente: -1 }, trust: -4 } }), O('Rauswerfen', { unity: -9, trust: 2 }), O('Eigenes Budget geben', { money: -35, unity: 9, members: 700 }), O('Zurückbesetzen', { aw: 5, unity: -3 })] },
+  interview: { title: 'Live im Radio', text: '„Was kostet eigentlich ein Döner?“', opts: [
+    O('„Drei Euro“', { aw: 3 }, { p: .7, text: 'Das Land lacht dich aus', eff: { trust: -8 } }), O('„Zu viel!“', { trust: 4, bond: { gering: .5 } }), O('Eine Runde Döner fürs Studio', { money: -10, aw: 6, trust: 2 }), O('„Ich koche selbst“', { trust: 1, bond: { familien: .4 } }), O('So tun, als wäre die Leitung tot', { aw: 4, trust: -5 })] },
+  hack: { title: 'Eure Website spielt nur noch Schlager', text: 'Hacker. Sie wollen 40 T€.', opts: [
+    O('Zahlen', { money: -40 }), O('Laut aufdrehen', { aw: 8, bond: { rente: .5 } }, { p: .35, text: 'Mitgliederdaten geklaut', eff: { trust: -9, members: -900 } }), O('Selbst zurückhacken', { unity: 5 }, { p: .5, text: 'Ihr habt aus Versehen euer Konto gelöscht', eff: { money: -60 } }), O('Profis holen', { money: -25, trust: 3 }), O('Den Rivalen beschuldigen', { aw: 4, trust: -3 })] },
+  promi: { title: 'Ein Schlagerstar will dir helfen', text: 'Er bringt Glitzer, Nebel und eine sehr laute Meinung mit.', opts: [
+    O('Volle Show', { aw: 11, money: -30 }, { p: .3, text: 'Er lästert auf der Bühne über euch', eff: { unity: -9, trust: -3 } }), O('Nur ein Duett', { aw: 5, bond: { rente: .5 } }), O('Lieber den Star vom Rivalen abwerben', { aw: 6, money: -15 }), O('Absagen', { trust: 2 }), O('Als Kandidat aufstellen', { aw: 8, members: 1200, unity: -6 })] },
+  oma: { title: 'Deine Oma wird interviewt', text: 'Sie erzählt ALLES.', opts: [
+    O('Laufen lassen', { trust: 7, bond: { rente: .7 } }, { p: .4, text: 'Auch die Sache mit dem Schulverweis', eff: { trust: -9 } }), O('Dazusetzen und Kuchen essen', { trust: 4, bond: { rente: .6, familien: .4 } }), O('Stecker ziehen', { trust: -6 }), O('Oma ins Wahlkampfteam holen', { unity: 6, bond: { rente: .9 }, money: -10 })] },
+  bauern: { title: 'Traktoren vor der Zentrale', text: 'Hundert Stück. Und einer davon steht auf deinem Fahrrad.', opts: [
+    O('Mitfahren', { bond: { land: .9 }, aw: 4 }, { p: .3, text: 'Du fährst in ein Blumenbeet', eff: { trust: -4, aw: 3 } }), O('Kaffee für alle', { money: -12, bond: { land: .6 }, trust: 2 }), O('Klima erklären', { bond: { jung: .6, stadt: .5 }, bondNeg: { land: -.9 } }), O('Neues Fahrrad verlangen', { aw: 4, trust: -3 }), O('Durch den Hinterausgang', { trust: -5 })] },
+  wette2: { title: 'Wette im Livestream', text: 'Wenn du 10.000 Likes bekommst, färbst du dir die Haare.', opts: [
+    O('In Parteifarbe', { aw: 8, unity: 5 }), O('Regenbogen', { aw: 10, bond: { jung: .7 }, bondNeg: { land: -.4 } }), O('Glatze', { aw: 9, trust: 3 }), O('Perücke tragen', { aw: 6 }, { p: .5, text: 'Sie fliegt im Interview davon', eff: { trust: -7, aw: 3 } }), O('Kneifen', { trust: -6 })] },
+  streik: { title: 'Pflegekräfte streiken', text: 'Sie wollen wissen, auf wessen Seite du stehst.', opts: [
+    O('Mitstreiken', { bond: { oeffi: 1, gering: .4 }, bondNeg: { selbst: -.6 } }), O('Einen Tag mitarbeiten', { trust: 6, bond: { oeffi: .6 } }, { p: .25, text: 'Du fällst in Ohnmacht', eff: { aw: 5, trust: -3 } }), O('Vermitteln', { trust: 4 }), O('Geld sammeln', { money: -25, bond: { oeffi: .8 }, trust: 3 }), O('Zur Arbeit rufen', { bond: { selbst: .7, industrie: .3 }, bondNeg: { oeffi: -1 } })] },
+  tattoo: { title: 'Ein Fan hat dein Gesicht tätowiert', text: 'Leider auf dem Hintern. Leider mit Tippfehler.', opts: [
+    O('Zum Essen einladen', { trust: 3, aw: 5 }), O('Korrektur bezahlen', { money: -8, trust: 2, unity: 3 }), O('Tattoo-Aktion für alle', { aw: 9, money: -25, members: 1100 }, { p: .3, text: 'Alle haben den Tippfehler', eff: { trust: -6 } }), O('Selbst eins stechen lassen', { unity: 8, aw: 5 }), O('Nie davon gehört', { trust: -2 })] },
+  liste: { title: 'Zwei wollen auf Platz eins', text: 'Im Flur wird schon geschubst.', opts: [
+    O('Abstimmen lassen', { unity: 6, money: -15 }), O('Armdrücken', { aw: 7, unity: 3 }, { p: .3, text: 'Ein Arm ist gebrochen', eff: { unity: -8, trust: -3 } }), O('Beide nehmen', { unity: 4, trust: -3 }), O('Selbst auf Platz eins', { unity: -7, aw: 4 }), O('Losen', { unity: 1, trust: -1 }, { p: .5, text: 'Der Falsche gewinnt', eff: { unity: -6 } })] },
+  drohne: { title: 'Eine Drohne filmt eure Sitzung', text: 'Ihr esst gerade Kuchen. Sehr viel Kuchen.', opts: [
+    O('Winken', { aw: 5, trust: 1 }), O('Abschießen', { aw: 6 }, { p: .5, text: 'Es war die vom Fernsehen', eff: { money: -40, trust: -4 } }), O('Kuchen an alle Haustüren', { money: -30, bond: { familien: .5, rente: .5, gering: .5 } }), O('Vorhang zu', { trust: -3 }), O('Rausfinden, wem sie gehört', { money: -10, trust: 2, unity: 2 })] },
+  kopfueber: { title: 'Alle Plakate hängen kopfüber', text: 'Fünftausend Stück. Die Druckerei sagt: „Ups.“', opts: [
+    O('War Absicht! Neue Perspektive', { aw: 9 }, { p: .35, text: 'Glaubt dir keiner', eff: { trust: -6 } }), O('Kopfstand-Aktion für alle', { aw: 6, bond: { familien: .5 } }), O('Alle umdrehen', { money: -20, trust: 3 }), O('Druckerei verklagen', { money: 25, trust: -4 }), O('So lassen', { unity: -3, aw: 4 })] },
+  memo: { title: 'Dein Einkaufszettel wird geleakt', text: '„Chips, Schaumbad, Mut.“', opts: [
+    O('Mut zum Motto machen', { aw: 7, unity: 5 }), O('Schaumbad erklären', { trust: 4 }), O('Einen seriösen Zettel nachreichen', { trust: 2 }, { p: .5, text: 'Kauft dir keiner ab', eff: { trust: -8 } }), O('Chips an alle', { money: -20, bond: { jung: .6 }, members: 600 })] },
+  schule: { title: 'Dreihundert Azubis', text: 'Keine Lehrer im Raum. Einer hat eine Wasserpistole.', opts: [
+    O('Diskutieren', { trust: 4, bond: { jung: .5 } }), O('Wasserschlacht', { aw: 8, bond: { jung: .9 } }, { p: .3, text: 'Du rutschst aus. In Zeitlupe.', eff: { trust: -4, aw: 4 } }), O('Praktikum anbieten', { members: 1300, money: -10, bond: { industrie: .5 } }), O('Handyverbot fordern', { bondNeg: { jung: -.9 }, bond: { rente: .5, familien: .4 } }), O('Schulfrei versprechen', { bond: { jung: .8 }, trust: -5 })] },
+  leak_gov: { wann: 'oppbt', title: 'Post aus einem Ministerium', text: 'Ein Umschlag ohne Absender. Darin: peinliche Sachen über die Regierung.', opts: [
+    O('Sofort an die Presse', { aw: 5, pressure: 11 }, { p: .35, text: 'Alles gefälscht', eff: { trust: -12 } }), O('Erst prüfen', { trust: 3, pressure: 5 }), O('Der Regierung zurückverkaufen', { money: 80 }, { p: .4, text: 'Das Gespräch wurde aufgenommen', eff: { trust: -13 } }), O('Häppchenweise veröffentlichen', { pressure: 7, aw: 3 }), O('Zurückgeben', { trust: 5 })] },
+  angebot: { wann: 'opp', title: 'Das Kanzleramt braucht dich', text: 'Sie kommen heimlich. Durch die Küche.', opts: [
+    O('Helfen', { trust: 6, pressure: -7 }), O('Helfen, aber teuer', { money: 60, trust: -3, pressure: -4 }), O('Zusagen und dann nicht kommen', { pressure: 9, trust: -5, aw: 3 }), O('Alles live streamen', { pressure: 12, aw: 6 }, { p: .4, text: 'Du wirkst ziemlich fies', eff: { trust: -8 } })] },
+  krach: { wann: 'reg', title: 'Zwei Minister prügeln sich', text: 'Um den letzten Parkplatz.', opts: [
+    O('Nachtsitzung', { pressure: -5, unity: -3 }), O('Beide zu Fuß schicken', { trust: 4, unity: -2 }), O('Livestream laufen lassen', { aw: 7, pressure: 8 }), O('Mehr Parkplätze', { money: -25, pressure: -5, unity: 4 }), O('Selbst dort parken', { aw: 4, pressure: 3, unity: -4 })] },
+  notlage: { wann: 'reg', title: 'Unwetter zerstört Ortschaften', text: 'Die Menschen warten auf Hilfe.', opts: [
+    O('Milliarden sofort', { ind: { haushalt: -7, soziales: 5 }, trust: 6 }), O('Selbst mit anpacken', { trust: 4, aw: 4 }), O('Beides, ohne Kameras', { ind: { haushalt: -5, soziales: 4 }, trust: 5, unity: 3 }), O('Auf Versicherungen verweisen', { ind: { haushalt: 2 }, trust: -9, pressure: 6 }), O('Einen Krisenstab gründen', { pressure: -2, trust: -1 })] },
+  sparen: { wann: 'reg', title: 'Die Staatskasse ist leer', text: 'Im Tresor liegt nur noch ein Pfandbon.', opts: [
+    O('Bei der Verwaltung sparen', { ind: { haushalt: 6, soziales: -2 }, bondNeg: { oeffi: -.6 } }), O('Schulden machen', { ind: { haushalt: -5, wirtschaft: 5 }, trust: -2 }), O('Lotterie für alle', { ind: { haushalt: 4 }, aw: 5 }, { p: .35, text: 'Der Hauptgewinn geht an deinen Cousin', eff: { trust: -10, pressure: 6 } }), O('Dienstwagen verkaufen', { ind: { haushalt: 3 }, trust: 5, unity: -5 }), O('Nichts sagen', { trust: -4, pressure: 3 })] },
 };
 // TV-Duell (Angriff schlägt Gefühl, Fakten schlagen Angriff, Gefühl schlägt Fakten): kommt im letzten Monat vor jeder Wahl für alle gleichzeitig
 export const DUELL = { opts: ['Angriff', 'Fakten', 'Gefühl'] };
