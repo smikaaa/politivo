@@ -1,0 +1,15 @@
+# Baut die iPhone-App auf einem Mac von GitHub. Start: Reiter "Actions" > "iPhone-App" > "Run workflow".
+# Das Ergebnis ist unsigniert. Zum Installieren muss es noch mit einem Apple-Konto signiert werden.
+name: iPhone-App
+on: workflow_dispatch
+jobs:
+  bauen:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: App bauen
+        run: |
+          xcodebuild -project ios/Politivo.xcodeproj -scheme Politivo -configuration Release -sdk iphoneos -derivedDataPath bau CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload && cp -R bau/Build/Products/Release-iphoneos/Politivo.app Payload/ && zip -qr Politivo-unsigniert.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: Politivo-iPhone, path: Politivo-unsigniert.ipa }

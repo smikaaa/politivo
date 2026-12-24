@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ordner mit version.txt und politivo.update. Leer: Updates nur per Datei, Link oder über Mitspieler -->
+    <string name="update_adresse" translatable="false">https://raw.githubusercontent.com/smikaaa/politivo/main/update/</string>
+    <color name="schwarz">#000000</color>
+    <color name="symbol">#17163A</color>
+    <style name="Politivo" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/schwarz</item>
+        <item name="android:colorPrimaryDark">@color/schwarz</item>
+        <item name="android:statusBarColor">@color/schwarz</item>
+        <item name="android:navigationBarColor">@color/schwarz</item>
+    </style>
+</resources>
