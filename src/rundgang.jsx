@@ -50,9 +50,10 @@ const kapitel = D => [
     ['.schaetz', [HA, { k: 'idee', text: 'Unsere Spitze arbeitet eine Schicht im Pflegeheim mit' }], 'Gibt es nichts Passendes, macht ihr eure eigene Aktion daraus. Je genauer die Idee, desto besser. Wiederholungen langweilen.'],
     [null, [], 'Ehrlich gesagt verstehe ich nicht jeden Satz. Ich suche nach Orten, Themen, Gruppen und Parteien. Schreibt sie also dazu.']] ],
   ['Reden', 'rede', [
-    ['.redek', [HA, Z('auftritt'), V('rede', { t: 'wohnen' })], 'Reden bewegen am meisten. Schnell geht es mit drei Bausteinen.'],
-    ['.blatt .worte', [HA, Z('auftritt'), V('rede', { t: 'wohnen' }, { sub: 'text', fest: { text: 'Neulich traf ich eine Pflegerin. Sie findet keine Wohnung. Wir bauen 400.000 im Jahr. Deshalb: Gebt uns eure Stimme!' } })], 'Selbst geschrieben wirkt eine gute Rede stärker. Erzählt etwas Echtes, werdet konkret und hört mit einer klaren Ansage auf.'],
-    ['.redeg', [HA, Z('auftritt'), V('rede', { t: 'wohnen' }, { sub: 'text', fest: { text: 'Neulich traf ich eine Pflegerin. Sie findet keine Wohnung. Wir bauen 400.000 im Jahr. Deshalb: Gebt uns eure Stimme!' } })], 'Ich zeige euch vorher, wie stark die Rede ist und was noch fehlt. Danach seht ihr live, wie die Leute auf jeden Satz reagieren.']] ],
+    ['.redek', [HA, Z('auftritt'), V('rede', { t: 'wohnen' })], 'Reden bewegen am meisten. Und das Beste: Die Rede steht schon da. Ihr entscheidet nur, wie sie klingt.'],
+    ['.bausteine', [HA, Z('auftritt'), V('rede', { t: 'wohnen' })], 'Nahbar kommt fast überall an. Angreifen nimmt dem Gegner Stimmen, kostet aber Sympathie. Wut bringt Fans zum Jubeln und macht andere zu Gegnern.'],
+    ['.redek .paar', [HA, Z('auftritt'), V('rede', { t: 'wohnen' })], 'Gefällt euch der Text nicht? Holt euch andere Worte oder ändert ihn selbst. Müssen müsst ihr das nie.'],
+    ['.ortz', [HA, Z('auftritt'), V('rede', { t: 'wohnen' })], 'Hier steht, was das Land gerade bewegt. Trefft ihr das Thema, wirkt die Rede stärker. Danach seht ihr live, wie die Leute auf jeden Satz reagieren.']] ],
   ['Abwerben', 'wechsler', [
     ['.blatt .liste', [HA, Z('wechsler')], 'Ihr seid besser als die anderen? Dann holt euch deren Wähler. Oder gleich ihre Leute.'],
     ['.felder', [HA, Z('wechsler'), V('zielwerb', {})], 'Wähler wechseln, wenn ihr bei einem Thema mehr könnt und sie nicht mehr fest zu ihrer Partei stehen.'],

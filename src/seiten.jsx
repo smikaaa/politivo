@@ -4,7 +4,8 @@ import { useState } from 'preact/hooks';
 import * as E from './engine.js';
 import { TOPICS, TOPIC_KEYS as TK, INDICATORS, IND_KEYS as IK } from './data.js';
 import { LAENDER } from './karte.js';
-import { Ico, PIcon, Zeile, Seg, Blatt, Balken, Tacho, Kachel, Mehr, hell, komma, cx } from './teile.jsx';
+import { VORHABEN } from './vorhaben.js';
+import { Ico, PIcon, Zeile, Seg, Blatt, Balken, Tacho, Kachel, Mehr, hell, komma, vz, cx } from './teile.jsx';
 import { P, wer, wochen } from './gemeinsam.jsx';
 import { wichtigNews } from './blaetter.jsx';
 import { sfx } from './ton.js';
@@ -54,4 +55,12 @@ export function Wanderung({ S, me, geh, ...b }) {
 export function Chronik({ S, me, geh, ...b }) {
   const [t, setT] = useState('wir'), A = S.chronik || [], L = [...(t === 'wir' ? A.filter(x => x.p === me.id || x.q === me.id || x.k === 'btw' || x.k === 'start') : A)].reverse();
   return <Blatt titel="Geschichte" voll tief {...b}><Seg label="Ansicht" wert={t} set={setT} opts={[['wir', 'Eure Partei'], ['alle', 'Das ganze Land']]} /><ol class="chron">{L.map((x, i) => <li key={i}><span class={cx('ik', x.p === me.id && 'fokus')}><Ico n={x.k === 'plan' ? 'plan2' : x.k} s={18} /></span><div><small>{E.tagText(S, x.w)}</small><b>{x.k === 'btw' ? `${x.text}: ${komma(x.erg[me.id] || 0)} %` : x.text}</b></div></li>)}</ol></Blatt>;
+}
+
+// ---------- Warum steigen oder fallen wir? ----------
+const WART = { verblasst: ['uhr', 'Ältere Auftritte verblassen'], angriff: ['kritik', 'Angriff'], antwort: ['ev_leben', 'Eure Antwort'] };
+export function Warum({ S, me, geh, ...b }) {
+  const B = me.bilanz, L = B?.L || [], st = v => { const a = Math.abs(v); return a > 2.4 ? 3 : a > .9 ? 2 : 1; }, frei = E.plaetze(me) - me.proj.length;
+  return <Blatt titel="Warum?" voll tief {...b}>{B && <div class="kontok"><b class={B.d > .05 ? 'gut' : B.d < -.05 ? 'schlecht' : ''}>{vz(B.d)}</b><p>Punkte in der letzten Woche</p></div>}{L.length ? <div class="karte liste">{L.map((x, i) => { const W = WART[x.k], n = VORHABEN[x.k]?.name.replace('\u00AD', ''); return <Zeile key={i} links={<span class="ik"><Ico n={W ? W[0] : x.k} /></span>} titel={x.k === 'angriff' ? `Angriff von ${P(S, x.von)?.short || 'anderen'}` : W ? W[1] : x.l && x.l !== '*' ? `${n} in ${LAENDER[x.l].name}` : n || 'Auftritt'} text={x.k === 'antwort' ? x.n : x.t ? TOPICS[x.t].name : null} rechts={<span class={cx('pfeile', x.s > 0 ? 'gut' : 'schlecht')} aria-label={x.s > 0 ? 'hat geholfen' : 'hat geschadet'}>{Array.from({ length: st(x.s) }, (_, j) => <Ico key={j} n={x.s > 0 ? 'hoch' : 'runter'} s={16} w={3} />)}</span>} />; })}</div> : <p class="mittig">Diese Woche ist nichts Großes passiert.</p>}
+    <p class="leise mittig">{frei > 1 ? `${frei} Plätze sind frei. Wer nichts tut, verliert langsam Stimmen.` : 'Jeder Auftritt verblasst mit der Zeit. Bleibt dran, dann trägt es sich.'}</p>{frei > 0 && <button type="button" class="knopf" onClick={() => { sfx.an(); geh({ k: 'planen' }); }}>Etwas tun</button>}</Blatt>;
 }

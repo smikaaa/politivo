@@ -38,7 +38,7 @@ button:disabled{cursor:default}
 .knopf:active:not(:disabled){transform:scale(.975);opacity:.85}
 .knopf.grau{background:var(--k2)}
 .knopf:disabled{background:var(--k1);color:#ffffff66}
-.knopf.klein{width:auto;min-height:40px;padding:8px 18px;border-radius:20px;font-size:16px}
+.knopf.klein{display:flex;align-items:center;justify-content:center;width:auto;min-height:40px;padding:8px 18px;border-radius:20px;font-size:16px}
 .textknopf{min-height:44px;padding:8px 12px;color:var(--akzent2);font-weight:500;text-align:center}
 .paar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stapel{display:flex;flex-direction:column;gap:10px}
@@ -525,3 +525,22 @@ input.code::placeholder{letter-spacing:0;font-weight:600}
 .pcm .leiste{padding-right:6px}
 @media(max-width:350px){.ut b{font-size:17px}.zwei .knopf{padding-inline:6px;gap:7px}}
 @media(max-width:350px){.lage3 b{font-size:16px}.lage3>span{padding-inline:4px}figcaption{flex-wrap:wrap}.echol{gap:4px}}
+
+/* 6.1 */
+.redet{background:#141416;border-radius:15px;padding:13px 14px;display:flex;flex-direction:column;gap:9px}
+.redet p{margin:0;font-size:15.5px;line-height:1.42;color:#e6e6ea;text-align:start}
+.redek .paar{margin:0}
+.knopf.klein{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:15px;padding:8px 10px;gap:7px}
+.satzv{width:100%;background:var(--k2)}
+.satzv p{margin:0;font-size:15.5px;line-height:1.42;text-align:start}
+.satzv small{display:flex;align-items:center;gap:6px;color:var(--akzent2);font-size:14px}
+.ortz{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;font-size:15px;color:var(--leise)}
+.ortz b{color:var(--akzent2);font-weight:600}
+button.ortz{min-height:44px;width:100%}
+.ortz.gut{color:var(--gruen)}
+.koall{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:13px 15px;font-size:15px}
+.koall .balken{grid-column:1/-1}
+.minib{display:block;width:64px}
+.pfeile{display:flex;gap:1px}
+.rotw{color:var(--rot)}
+.tipps .zt .gut{white-space:normal}

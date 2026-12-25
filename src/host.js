@@ -7,7 +7,7 @@ export { laden, sichern };
 
 const txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 export const SAVE = 'politivo.spiel', EMOS = ['klatschen', 'lachen', 'heulen'];
-export const TEMPO = { allein: [14, 9, 4], lobby: [30, 20, 12] }; // Sekunden pro Woche: ruhig, normal, schnell
+export const TEMPO = { allein: [20, 13, 6], lobby: [30, 20, 12] }; // Sekunden pro Woche: ruhig, normal, schnell
 export class Host {
   constructor({ S, tokens, solo, onState, onStatus }) {
     this.S = S; this.solo = solo; this.tokens = tokens || {}; this.onState = onState; this.cids = new Map(); // cid -> Spieler
@@ -24,7 +24,7 @@ export class Host {
   // ---------- Uhr ----------
   tempo() { return TEMPO[this.solo ? 'allein' : 'lobby'][this.S.stufeT ?? 1] * 1000 / (globalThis.POLITIVO_ZEIT || 1); } // POLITIVO_ZEIT: Zeitraffer nur für Tests
   laeuft() { return this.S.phase === 'lauf' && !this.S.pause && !this.halt; }
-  uhr() { const j = performance.now(), d = Math.min(1000, j - this.t); this.t = j; if (!this.laeuft()) return; this.war += d; if (this.war < this.tempo()) return; this.war = 0; const S = this.S; E.woche(S); if (this.solo && S.phase === 'lauf' && !S.pause && !S.parties[0].proj.length && !S.parties[0].ereignis.length) S.pause = 'leer'; this.commit(); } // allein: Läuft gar nichts mehr, wartet die Zeit
+  uhr() { const j = performance.now(), d = Math.min(1000, j - this.t); this.t = j; if (!this.laeuft()) return; this.war += d; if (this.war < this.tempo()) return; this.war = 0; const S = this.S, ich = S.parties[0], frei0 = this.solo ? E.plaetze(ich) - ich.proj.length : 0; E.woche(S); if (this.solo && S.phase === 'lauf' && !S.pause && !ich.ereignis.length) { const frei = E.plaetze(ich) - ich.proj.length; if (!ich.proj.length || S.wart !== 0 && frei > 1 && frei > frei0) S.pause = 'leer'; } this.commit(); } // allein: Läuft gar nichts mehr, wartet die Zeit
  
   setHalt(on) { if (this.halt === !!on) return; this.halt = !!on; this.t = performance.now(); this.verteile(); }
   stand() { return { an: this.laeuft(), pause: this.S.pause || null, war: Math.round(this.war), tempo: this.tempo(), stufe: this.S.stufeT ?? 1 }; }
@@ -66,7 +66,9 @@ export class Host {
       case 'pause': if (S.phase !== 'lauf') return; S.pause = m.on ? pid : null; if (!this.solo) this.sage(m.on ? `${pl.name} hat angehalten` : `${pl.name} lässt weiterlaufen`); break;
       case 'tempo': if (!host || ![0, 1, 2].includes(m.n)) return; S.stufeT = m.n; this.war = Math.min(this.war, this.tempo() * .9); break;
       // Spielzüge
-      case 'starte': if (!E.starte(S, pid, String(m.k), m.x || {})) return this.verteile(); if (S.pause === 'leer') S.pause = null; if (S.pause === 'start' && !S.woche && S.parties.every(p => !p.human || p.bot || p.proj.length)) S.pause = null; break;
+      case 'starte': if (!E.starte(S, pid, String(m.k), m.x || {})) return this.verteile(); if (m.dauer) E.dauerSetzen(S, pid, { id: E.party(S, pid).proj.at(-1)?.id }); if (S.pause === 'leer') S.pause = null; if (S.pause === 'start' && !S.woche && S.parties.every(p => !p.human || p.bot || p.proj.length)) S.pause = null; break;
+      case 'dauer': E.dauerSetzen(S, pid, m); break;
+      case 'wart': if (host) S.wart = m.an ? 1 : 0; break;
       case 'abbrechen': E.abbrechen(S, pid, m.id); break;
       case 'aendern': if (!E.aendern(S, pid, m.id, m.x || {})) return this.verteile(); break;
       case 'plan': if (!E.planWahl(S, pid, m.k ? String(m.k) : null)) return this.verteile(); break;
@@ -122,7 +124,7 @@ export function sicht(S, pid) {
   if (S.trend) V.trend = Object.fromEntries(Object.entries(S.trend).map(([t, x]) => [t, Math.round(x * 10) / 10]));
   if (S.parties && S.phase !== 'ende') {
     const me = E.party(S, pid);
-    V.parties = S.parties.map(p => { const { _aus, grund, groll, leichen, frech, nul, promi, skandal, ...q } = p; if (p.id === pid) return q; q.koepfe = (p.koepfe || []).map(({ treu, ...k }) => ({ ...k, laune: E.launeVon({ treu }) })); Object.assign(q, { ex: 0, hitze: 0, exg: undefined, tricks: [], fans: 0, gegner: 0, vs: p.vs === 1 ? 0 : p.vs, vsw: 0, plan: p.plan && !E.PLAENE[p.plan.k].gegen ? p.plan : null }); const s = me && ((me.sieht[p.id] || 0) >= S.woche || me.stab.analyse >= 3) && S.woche; return { ...q, money: s ? p.money : null, proj: s ? p.proj.map(v => ({ id: v.id, k: v.k, x: { l: v.x.l, t: v.x.t, q: v.x.q }, w: v.w, rest: v.rest })) : [], belegt: p.proj.length, stab: null, mat: {}, sieht: {}, ereignis: [], post: [], daten: null, ziel: null, spot: null, prep: 0, kraft: null, einig: Math.round(p.einig / 10) * 10, schulung: 0, sperre: {}, wort: undefined, reden: undefined, nahg: undefined, ideen: undefined, wand: undefined, nein: undefined, raus: undefined, skandal: S.woche - (skandal || -99) < 9 ? skandal : undefined, durchblick: !!s }; });
+    V.parties = S.parties.map(p => { const { _aus, grund, groll, leichen, frech, nul, promi, skandal, bil, rwar, ...q } = p; if (p.id === pid) return q; delete q.bilanz; delete q.dauer; delete q.rate; delete q.tipps; q.koepfe = (p.koepfe || []).map(({ treu, ...k }) => ({ ...k, laune: E.launeVon({ treu }) })); Object.assign(q, { ex: 0, hitze: 0, exg: undefined, tricks: [], fans: 0, gegner: 0, vs: p.vs === 1 ? 0 : p.vs, vsw: 0, plan: p.plan && !E.PLAENE[p.plan.k].gegen ? p.plan : null }); const s = me && ((me.sieht[p.id] || 0) >= S.woche || me.stab.analyse >= 3) && S.woche; return { ...q, money: s ? p.money : null, proj: s ? p.proj.map(v => ({ id: v.id, k: v.k, x: { l: v.x.l, t: v.x.t, q: v.x.q }, w: v.w, rest: v.rest })) : [], belegt: p.proj.length, stab: null, mat: {}, sieht: {}, ereignis: [], post: [], daten: null, ziel: null, spot: null, prep: 0, kraft: null, einig: Math.round(p.einig / 10) * 10, schulung: 0, sperre: {}, wort: undefined, reden: undefined, nahg: undefined, ideen: undefined, wand: undefined, nein: undefined, raus: undefined, skandal: S.woche - (skandal || -99) < 9 ? skandal : undefined, durchblick: !!s }; });
     V.deals = S.deals?.filter(d => d.von === pid || d.an === pid); V.zusagen = S.zusagen?.filter(d => d.p === pid || d.fuer === pid);
   } else if (S.parties) V.parties = S.parties.map(({ _aus, grund, groll, leichen, frech, nul, promi, ideen, ...q }) => q);
   return JSON.parse(JSON.stringify(V));

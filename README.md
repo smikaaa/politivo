@@ -12,6 +12,8 @@ Politik-Strategiespiel für Handy und PC, allein gegen KI oder mit bis zu acht L
 | `src/sprache.js` | versteht selbst geschriebene Aussagen: Thema, Richtung, Ton, Ziel |
 | `src/logik.js` | rote Linien: was für welchen Menschen gar nicht geht. An jedem Ende eines Themas gleich viele |
 | `src/welt.js` | Stimmung im Land, bekannte Köpfe, Abwerben, Berater und die neuen Vorhaben |
+| `src/saetze.js` | fertige Sätze für Reden, Presse und Antworten. Der Plan kommt immer wörtlich aus dem Programm der Partei |
+| `src/mehr.js` | Koalitionen spalten, was ein Land bewegt, Wiederholen, Vorschläge des Teams, „Warum?“ und die Vorhaben aus 6.1 |
 | `src/idee.js` | macht aus einer eingetippten Idee ein Vorhaben oder eine eigene Aktion |
 | `src/ereignisse.js` | Krisen, Vorwürfe, Proteste, Streit und wie Antworten wirken |
 | `src/engine.js` | Spielregeln, KI-Parteien, Wahlen, Koalitionen |
@@ -22,7 +24,7 @@ Politik-Strategiespiel für Handy und PC, allein gegen KI oder mit bis zu acht L
 | `src/zentrale.jsx`, `planen.jsx`, `seiten.jsx`, `blaetter.jsx`, `abend.jsx`, `rundgang.jsx`, `handbuch.jsx`, `app.jsx`, `helfer.jsx`, `style.css` | Oberfläche, Rundgang und Helfer Urni |
 | `src/bilder.js` | eigene Bilder für Parteien. Sie bleiben auf dem Gerät |
 | `src/net.js`, `host.js` | Lobby, Uhr und Verbindung zwischen den Handys |
-| `test/` | `sim.js` spielt ganze Partien durch, `spieler.js` vergleicht Spielertypen, `abgleich.mjs` prüft, ob alle Parteien gleich oft gewinnen, `plaene.mjs` prüft die großen Pläne |
+| `test/` | `sim.js` spielt ganze Partien durch, `spieler.js` vergleicht Spielertypen, `abgleich.mjs` prüft, ob alle Parteien gleich oft gewinnen, `plaene.mjs` prüft die großen Pläne, `gelegen.mjs` spielt wie jemand, der nebenbei spielt, und zeigt, wie schwer jede Stufe ist |
 | `android/` | Android-App |
 | `ios/` | iPhone-App als Xcode-Projekt |
 | `windows/` | Windows-Programm in Go. `npm run pc` baut `Politivo.exe` |
