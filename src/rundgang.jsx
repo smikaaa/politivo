@@ -37,7 +37,7 @@ const kapitel = D => [
     ['.blatt .liste', [{ k: 'ueberblick' }, { k: 'themen' }], 'Darüber redet das Land. Das kleine Zeichen rechts zeigt, wem man bei dem Thema am meisten zutraut.'],
     ['.ebk', [], 'Die Karte hat drei Ansichten: wer welches Land regiert, wer in Umfragen vorn liegt und wo ihr stark seid.']] ],
   ['Die Länder', 'land', [
-    ['.gk', [], 'Alle 16 Länder starten mit ihren echten Regierungen. Streifen heißen: Diese Parteien regieren zusammen. Die breitesten stellen die Spitze.'],
+    ['.gk', [], 'Alle 16 Länder starten mit ihren echten Regierungen. Die Farbe zeigt, wer an der Spitze steht, die kleinen Punkte sind die Partner. Eine weiße Zahl heißt: So viele Wochen sind es noch bis zur Landtagswahl.'],
     ['.landreg', [{ k: 'land', l: 'nw' }], 'Regieren kann nur, wer im Landtag eine Mehrheit findet. Das bleibt so bis zur nächsten Landtagswahl, auch wenn die Umfragen fallen.'],
     ['.blatt .laenderl', [{ k: 'ueberblick' }, { k: 'bundesrat' }], 'Hier stehen alle Länder und wann dort gewählt wird. Mitregieren lohnt sich, auch als kleiner Partner.'],
     ['.blatt .tafel', [{ k: 'land', l: 'nw' }, { k: 'landtun', l: 'nw' }], 'Und das könnt ihr direkt vor Ort tun.']] ],

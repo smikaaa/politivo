@@ -1,6 +1,8 @@
 // Politivo – die Deutschlandkarte: 16 Länder mit ihren 299 Wahlkreisen
 import { h, Fragment } from 'preact';
+import { useState } from 'preact/hooks';
 import { LAENDER, LAND_KEYS as LK, WAHLKREISE } from './karte.js';
+import { UMRISS } from './umriss.js';
 import { hell, cx } from './teile.jsx';
 
 const JE = Object.fromEntries(LK.map(l => [l, []])); WAHLKREISE.forEach(([l], i) => JE[l].push(i));
@@ -14,13 +16,21 @@ const vorn = (S, i, sup) => { const L = kreis(S, i, sup); return [hell(L[0][0].c
 export const farbeVon = (S, art, ich) => art === 'wir' ? i => { const L = kreis(S, i), me = L.find(x => x[0].id === ich); return [hell(me[0].color), .1 + Math.min(.9, me[1] / 32)]; } : art === 'laender' ? i => [hell(S.parties.find(p => p.id === S.states[WAHLKREISE[i][0]].holder).color), .82] : i => vorn(S, i);
 
 // farbe(i): Farbe und Deckkraft eines Wahlkreises, land(l): stattdessen für ein ganzes Land. zeichen(l): { zeit: Wochen bis zur Landtagswahl, bueros, hier: eigenes Vorhaben }
-export const regiert = S => l => { const st = S.states[l], F = id => hell(S.parties.find(p => p.id === id)?.color || '#555'); return st.koal?.length ? [`url(#ko_${l})`, .9, [st.holder, ...st.koal].map(F)] : [F(st.holder), .9]; }; // Streifen: Koalition, der breiteste stellt die Spitze
+// Ruhige Flächen: jedes Land in einer Farbe, nämlich der Partei an der Spitze. Partner sind kleine Punkte unter dem Namen
+const RGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), ton = (c, o = 1) => { const a = RGB(c), g = [28, 28, 30]; return '#' + a.map((v, i) => Math.round(g[i] + (v - g[i]) * o).toString(16).padStart(2, '0')).join(''); }; // auf dunklem Grau statt auf Schwarz: knapp ist blass, klar ist kräftig
+let nr = 0;
+const punkt = c => { const [a, b, d] = RGB(c); return Math.max(a, b, d) - Math.min(a, b, d) < 14 ? '#b4b4ba' : c; }; // Grau auf Grau sähe man nicht
+export const regiert = S => l => { const st = S.states[l], F = id => hell(S.parties.find(p => p.id === id)?.color || '#555555'); return [F(st.holder), .82, (st.koal || []).map(id => punkt(F(id)))]; };
+// farbe(i): Farbe und Stärke eines Wahlkreises, land(l): stattdessen für ein ganzes Land. zeichen(l): { zeit: Wochen bis zur Landtagswahl, bueros, hier: eigenes Vorhaben }
 export function Karte({ farbe, land, zeichen, waehle, an, puls, namen = true }) {
-  return <svg class="dkarte" viewBox="0 0 1200 1600" role="group" aria-label="Karte der Bundesländer">{land && <defs>{LK.map(l => { const f = land(l)?.[2]; if (!f) return null; const b = [58, 26, 20], w = f.reduce((a, _, i) => a + b[Math.min(i, 2)], 0); let x = 0; return <pattern key={l} id={'ko_' + l} patternUnits="userSpaceOnUse" width={w} height={w} patternTransform="rotate(45)">{f.map((c, i) => { const y = b[Math.min(i, 2)], r = <rect key={i} x={x} y="0" width={y + .6} height={w} fill={c} />; x += y; return r; })}</pattern>; })}</defs>}
-    {LK.map(l => { const f = land?.(l); return <g key={l} class={cx('landg', an === l && 'an', puls?.(l) && 'puls')} onClick={waehle && (() => waehle(l))}>{f ? <path d={LAENDER[l].d} class="wk" fill-rule="evenodd" style={{ fill: f[0], fillOpacity: f[1] }} /> : JE[l].map(i => { const [c, o] = farbe(i); return <path key={i} d={WAHLKREISE[i][5]} class="wk" fill-rule="evenodd" style={{ fill: c, fillOpacity: o }} />; })}</g>; })}
-    <g class="grenzen">{LK.map(l => <path key={l} d={LAENDER[l].d} />)}</g>{an && LAENDER[an] && <path d={LAENDER[an].d} class="rahmen" />}{LK.filter(l => puls?.(l)).map(l => <path key={'p' + l} d={LAENDER[l].d} class="pulsr" />)}
-    {namen && LK.map(l => { const L = LAENDER[l], Z = zeichen?.(l) || {}; return <g key={l} class="schild" transform={`translate(${L.x} ${L.y})`} onClick={waehle && (() => waehle(l))} role={waehle ? 'button' : null} aria-label={L.name} tabIndex={waehle ? 0 : null} onKeyDown={waehle && (e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), waehle(l)))}>
-      {waehle && <circle r="66" fill="transparent" />}<text y="16" class={an === l ? 'an' : ''}>{l.toUpperCase()}</text>{Z.zeit > 0 && <g transform="translate(58 -46)" class="zeit"><circle r="35" /><text y="17">{Z.zeit}</text></g>}{Z.hier > 0 && <g transform="translate(-56 -44)" class="hier"><circle r="27" /><path d="M-10 0h20M0 -10v20" /></g>}{Z.bueros > 0 && <g transform={`translate(${-(Z.bueros - 1) * 13} 42)`}>{Array.from({ length: Z.bueros }, (_, i) => <rect key={i} x={i * 26 - 9} y="-9" width="18" height="18" rx="5" class="bm" />)}</g>}</g>; })}
+  const U = l => UMRISS[l], [id] = useState(() => 'c' + ++nr + '_'), stadt = l => { const z = {}; for (const i of JE[l]) { const [c, o] = farbe(i); z[c] = z[c] || [c, 0, 0]; z[c][1] += o; z[c][2]++; } const m = Object.values(z).sort((a, b) => b[2] - a[2] || b[1] - a[1])[0]; return [m[0], m[1] / m[2]]; }, klick = l => waehle && (() => waehle(l)), form = (l, x) => U(l).stadt ? <circle cx={U(l).o[0]} cy={U(l).o[1]} r="44" {...x} /> : <path d={U(l).d} {...x} />;
+  return <svg class="dkarte" viewBox="0 0 1200 1600" role="group" aria-label="Karte der Bundesländer">{(!land || LK.some(l => !land(l))) && <defs>{LK.filter(l => !U(l).stadt).map(l => <clipPath key={l} id={id + l}><path d={U(l).d} /></clipPath>)}</defs>}
+    {[0, 1].map(st => LK.filter(l => !!U(l).stadt === !!st).map(l => { const f = land?.(l) || (st ? stadt(l) : null); return <g key={l} class={cx('landg', an === l && 'an')} onClick={klick(l)}>{f ? form(l, { class: 'lf', style: { fill: ton(f[0], f[1]) } }) : <><g clip-path={`url(#${id + l})`}>{JE[l].map(i => { const [c, o] = farbe(i), t = ton(c, o); return <path key={'r' + i} d={WAHLKREISE[i][5]} style={{ fill: t, stroke: t }} class="wkr" />; })}{JE[l].map(i => { const [c, o] = farbe(i); return <path key={i} d={WAHLKREISE[i][5]} class="wk" fill-rule="evenodd" style={{ fill: ton(c, o) }} />; })}</g>{form(l, { class: 'lr' })}</>}</g>; }))}
+    {LK.filter(l => puls?.(l)).map(l => form(l, { key: 'p' + l, class: 'pulsr' }))}{an && UMRISS[an] && form(an, { class: 'rahmen' })}
+    {namen && LK.map(l => { const [x, y] = U(l).o, st = U(l).stadt, Z = zeichen?.(l) || {}, P = land?.(l)?.[2] || [], n = P.length || Z.bueros || 0, w = 32; return <g key={l} class={cx('schild', st && 'stadt')} transform={`translate(${x} ${y})`} onClick={klick(l)} role={waehle ? 'button' : null} aria-label={LAENDER[l].name} tabIndex={waehle ? 0 : null} onKeyDown={waehle && (e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), waehle(l)))}>
+      {waehle && <circle r="66" fill="transparent" />}<text y={st || !n ? 14 : 4} class={an === l ? 'an' : ''}>{l.toUpperCase()}</text>
+      {Array.from({ length: n }, (_, i) => <circle key={i} class={P.length ? 'pp' : 'bm'} cx={st ? 32 + i * 21 : (i - (n - 1) / 2) * w} cy={st ? 35 - i * 23 : 36} r="13" style={P.length ? { fill: P[i] } : null} />)}
+      {Z.zeit > 0 && <g transform={st ? 'translate(44 -44)' : 'translate(70 -52)'} class="zeit"><rect x={Z.zeit > 9 ? -42 : -34} y="-26" width={Z.zeit > 9 ? 84 : 68} height="52" rx="26" /><text y="12.500">{Z.zeit}</text></g>}{Z.hier > 0 && <g transform={st ? 'translate(-42 -40)' : 'translate(-62 -50)'} class="hier"><circle r="21" /><path d="M-8 0h16M0 -8v16" /></g>}</g>; })}
   </svg>;
 }
 // Ein Land groß, Wahlkreise zum Antippen
