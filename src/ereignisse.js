@@ -6,6 +6,8 @@ import { wirke, vorwurf, geste, polar, menschen, wer, grenze, N as LEUTE } from 
 import { exPlus, stufe, SAEULEN } from './staat.js';
 import { verstehe } from './sprache.js';
 import { antwortWelt, geist, vertr, kopfNeu, absage } from './welt.js';
+import { machtFolgen, fk } from './macht.js';
+import { LAGEN } from './lagen.js';
 
 // [Titel, Text, Wirkung auf die Lage, not: Notlage, bei der Menschen Hilfe brauchen]
 const KRISE = {
@@ -88,6 +90,7 @@ export const EVT = {
     { titel: 'Affäre um {mp}', text: 'In {l} geht es um einen Auftrag für einen alten Bekannten.', o: [['ruecktritt', 'Zum Rücktritt drängen', 'Jemand Neues muss sich beweisen', 0, { mpneu: 1, glaub: 2, einig: -3, geste: 1 }], ['auf', 'Erst einmal aufklären', '', 0, { mp: -9, geste: -2 }], ['schutz', 'Voll dahinterstellen', '', 0, { mp: -3, glaub: -4, geste: -5, einig: 3 }]], ton: { a: 'schutz', n: 'auf', f: 'ruecktritt' }, ki: { ruecktritt: .8, auf: 1.4, schutz: -.4 } },
   ],
 };
+Object.assign(EVT, LAGEN);
 // Was einzelnen Menschen auf der Seele liegt: links die Sicht mit Wunsch nach mehr Schutz und Staat, rechts die mit Wunsch nach weniger
 const SORGE = {
   steuern: ['Ich arbeite voll, und am Monatsende bleibt nichts. Die mit den großen Vermögen merken davon gar nichts.', 'Von jedem Euro geht die Hälfte weg. Irgendwann lohnt sich das Arbeiten nicht mehr.'], sozial: ['Meine Rente reicht nicht bis zum Monatsende. Das kann doch nicht sein nach all den Jahren.', 'Ich stehe jeden Morgen um fünf auf. Andere bekommen fast das Gleiche, ohne zu arbeiten.'],
@@ -120,7 +123,7 @@ export function wortEreignis(S, p, w, alt) {
 }
 export function ausTabelle(S, p, art, r, x = {}) { // Ereignis aus der Tabelle EVT
   const T = EVT[art], i = x.i ?? Math.floor(r() * T.length), V = T[i], l = x.l || w(r, LK), mp = S.states[l].mp?.name, f = t => t.replace('{l}', LAENDER[l].name).replace('{mp}', mp || '');
-  return { id: id(S), art, i, l: /\{l\}|\{mp\}/.test(V.titel + V.text) ? l : null, titel: f(V.titel), text: f(V.text), frist: art === 'mp' ? 2 : 1, ki: V.ki, opts: V.o.map(([k, label, hin, kraft]) => O(k, label, { ...(hin ? { hin } : {}), ...(kraft ? { kraft } : {}) })) };
+  return { id: id(S), art, i, l: /\{l\}|\{mp\}/.test(V.titel + V.text) ? l : null, titel: f(V.titel), text: f(V.text), frist: art === 'mp' ? 2 : 1, ki: V.ki, ...(art === 'leck' || art === 'kreis' ? { geheim: 1 } : {}), opts: V.o.map(([k, label, hin, kraft]) => O(k, label, { ...(hin ? { hin } : {}), ...(kraft ? { kraft } : {}) })) };
 }
 export function buerger(S, p, l, r) { // Ein einzelner Mensch aus der simulierten Bevölkerung spricht euch an
   const M = menschen(S), L = []; for (let i = 0; i < LEUTE; i++) if (M[i].l === l) L.push(i); const i = w(r, L), m = M[i], n = wer(S, i), ti = gew(r, TK.map((t, k) => [k, m.s[k] ** 2])), t = TK[ti], x = Math.round(m.x[ti] * 2) / 2, no = S.geist && grenze(S, p, i); if (no) return { id: id(S), art: 'buerger', wer: i, t, x: Math.max(1, Math.min(5, Math.round(x))), l, titel: `${n.name}, ${n.al}${no.um ? `, ${no.um}` : `, ${n.um}`}`, text: `„${no.text}“`, merk: no.li > 1 ? 'Ist wütend und verletzt' : 'Schüttelt den Kopf', nein: no.li, frist: 1, ki: { zu: 1.6, plan: .4, ver: -.5, ehrlich: 1 }, opts: [O('zu', 'Zuhören, ohne zu widersprechen', { kraft: 5 }), O('ehrlich', 'Ehrlich bei eurer Haltung bleiben'), O('ver', 'So tun, als wäre es nicht so gemeint', { hin: 'Das glaubt kaum jemand' }), O('plan', 'Euren Plan erklären')] };
@@ -129,7 +132,7 @@ export function buerger(S, p, l, r) { // Ein einzelner Mensch aus der simulierte
 export function eigenes(S, p, r, nur) { // Ereignis nur für eine Partei. nur: genau diese Art
   const reg = S.gov && (S.gov.kanzler === p.id || S.gov.partner.includes(p.id)), R = S.parties.filter(q => q !== p), L = [];
   const reif = (p.leichen || []).find(x => S.woche >= x.ab);
-  L.push(['patzer', p.kraft < 45 ? (45 - p.kraft) * .09 * (p.profil === 'medien' ? .4 : 1) : 0], ['vorwurf', reif ? 5 : .35], ['streit', Math.max(.2, (64 - p.einig) * .07)], ['zusage', 1.2], ['koal', S.restW < 16 && R.some(q => q.poll > 4 && !(p.aus || {})[q.id]) ? .9 : 0]);
+  L.push(['patzer', p.kraft < 45 ? (45 - p.kraft) * .09 * (p.profil === 'medien' ? .4 : 1) * (fk(p, 'wissen') >= 3 ? 0 : 1) : 0], ['vorwurf', reif ? 5 : .35], ['streit', Math.max(.2, (64 - p.einig) * .07)], ['zusage', 1.2], ['koal', S.restW < 16 && R.some(q => q.poll > 4 && !(p.aus || {})[q.id]) ? .9 : 0]);
   const land = LK.filter(l => S.states[l].holder === p.id && S.states[l].mp); L.push(['mp', land.length && !S.regime ? .5 + .12 * land.length : 0], ['fluegel', .4 + (p.hitze || 0) * .012 + (p.ex || 0) * .006], ['fans', (p.fans || 0) * .035 + Math.max(0, (p.hitze || 0) - 20) * .05], ['leben', S.geist ? 2.6 : 0], ['amt', S.geist && reg && !S.regime ? .9 : 0]);
   const art = nur || gew(r, L), l = w(r, LK); if (EVT[art]) return ausTabelle(S, p, art, r, art === 'mp' ? { l: w(r, land) } : art === 'fans' && (p.hitze || 0) > 25 ? { i: 0 } : {});
   if (art === 'patzer') { const [titel, text] = w(r, PATZER); return { id: id(S), art, titel, text, frist: 1, opts: [O('zu', 'Offen korrigieren'), O('lachen', 'Mit Humor nehmen'), O('lenken', 'Schnell das Thema wechseln')] }; }
@@ -148,8 +151,8 @@ export function antworte(S, p, ev, { k, text }, H) {
   { const W = ['abwerb', 'zulauf', 'kippt'].includes(ev.art) && antwortWelt(S, p, ev, k, v, H); if (W) return W; }
   if (EVT[ev.art]) {
     const V = EVT[ev.art][ev.i]; if (v) k = v.ex || v.art.angriff > .3 || v.art.persoenlich || v.art.laut > .5 ? V.ton.a : v.art.naehe > .3 || v.sorry ? V.ton.n : V.ton.f; const o = V.o.find(x => x[0] === k), e = o ? o[4] : { geste: -5 }, st = S.states[ev.l], gutw = v ? 1 + .3 * v.art.naehe + .2 * v.art.fakten : 1;
-    if (e.geld) p.money += e.geld; if (e.kraft) H.kraft(p, e.kraft); if (e.land) H.land(e.land); if (e.druck) H.druck(e.druck); if (e.geist) geist(S, null, e.geist); if (e.vert) vertr(S, e.vert); if (e.komp) H.komp(p, p.focus[0], e.komp); if (e.punkte) p.points += e.punkte; if (e.kopf && p.koepfe) p.koepfe = e.kopf > 0 ? [...p.koepfe, kopfNeu(S, p, 'jung', { treu: 70 })].slice(-6) : p.koepfe.slice(1); if (e.leiche) p.leichen.push({ ab: S.woche + 5, v: 0, mal: 0 }); if (e.treu) for (const y of p.koepfe || []) y.treu = Math.max(4, Math.min(96, y.treu + e.treu)); if (e.glaub) H.glaub(p, e.glaub); if (e.einig) H.einig(p, e.einig); if (e.mitgl) p.members = Math.round(p.members * (1 + e.mitgl)); if (e.pol) polar(S, p.id, e.pol); if (e.hitze) p.hitze = Math.max(0, Math.min(100, (p.hitze || 0) + e.hitze)); if (e.ex) exPlus(S, p, e.ex, ev.art === 'fans' ? 'Eigene Anhänger' : 'Radikale in der Partei'); if (e.rel) for (const q of S.parties) if (q !== p) H.rel(p, q, e.rel); if (st?.mp && st.holder === p.id) { if (e.mp) st.mp.pop = Math.max(12, Math.min(88, st.mp.pop + e.mp)); if (e.mpneu) H.mpneu(p, ev.l); }
-    let g = (e.geste || 0) * (e.geste > 0 ? gutw : 1); if (e.glueck) g = r() < .55 ? e.glueck : -4; return zu(geste(S, p.id, g || .01, { r, l: ev.art === 'mp' ? ev.l : undefined, w: g < -.5 ? (e.pol ? 'hetze' : 'kalt') : e.pol > 2 ? 'wut' : e.pol < 0 ? 'recht' : 'geste' }), o ? o[1] : 'Keine Reaktion');
+    machtFolgen(S, p, e, H); if (e.geld) p.money += e.geld; if (e.kraft) H.kraft(p, e.kraft); if (e.land) H.land(e.land); if (e.druck) H.druck(e.druck); if (e.geist) geist(S, null, e.geist); if (e.vert) vertr(S, e.vert); if (e.komp) H.komp(p, p.focus[0], e.komp); if (e.punkte) p.points += e.punkte; if (e.kopf && p.koepfe) p.koepfe = e.kopf > 0 ? [...p.koepfe, kopfNeu(S, p, 'jung', { treu: 70 })].slice(-6) : p.koepfe.slice(1); if (e.leiche) p.leichen.push({ ab: S.woche + 5, v: 0, mal: 0 }); if (e.treu) for (const y of p.koepfe || []) y.treu = Math.max(4, Math.min(96, y.treu + e.treu)); if (e.glaub) H.glaub(p, e.glaub); if (e.einig) H.einig(p, e.einig); if (e.mitgl) p.members = Math.round(p.members * (1 + e.mitgl)); if (e.pol) polar(S, p.id, e.pol); if (e.hitze) p.hitze = Math.max(0, Math.min(100, (p.hitze || 0) + e.hitze)); if (e.ex) exPlus(S, p, e.ex, ev.art === 'fans' ? 'Eigene Anhänger' : 'Radikale in der Partei'); if (e.rel) for (const q of S.parties) if (q !== p) H.rel(p, q, e.rel); if (st?.mp && st.holder === p.id) { if (e.mp) st.mp.pop = Math.max(12, Math.min(88, st.mp.pop + e.mp)); if (e.mpneu) H.mpneu(p, ev.l); }
+    let g = (e.geste || 0) * (e.geste > 0 ? gutw : ev.art === 'gegner' && fk(p, 'netz') >= 5 ? .5 : 1); if (e.glueck) g = r() < .55 ? e.glueck : -4; return zu(geste(S, p.id, g || .01, { r, l: ev.art === 'mp' ? ev.l : undefined, w: g < -.5 ? (e.pol ? 'hetze' : 'kalt') : e.pol > 2 ? 'wut' : e.pol < 0 ? 'recht' : 'geste' }), o ? o[1] : 'Keine Reaktion');
   }
   if (ev.art === 'buerger') {
     const m = menschen(S)[ev.wer], d = Math.abs(m.x[TK.indexOf(ev.t)] - (v?.pos ?? p.pos[ev.t])), ko = p.komp[ev.t] / 55; let x; if (k === 'nix') return zu(geste(S, p.id, -3, { l: ev.l, w: 'kalt', r }), 'Stehen gelassen');

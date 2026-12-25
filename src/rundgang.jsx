@@ -1,5 +1,6 @@
 // Politivo – der Rundgang: Urni zeigt an einer Beispielpartie, wo alles ist und wie es funktioniert. Keine Fragen, nur Erklärungen.
 // In der Lobby blättert der Gastgeber, und alle Handys zeigen denselben Schritt.
+import { rechteck } from './fenster.js';
 import { h, Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import * as E from './engine.js';
@@ -13,9 +14,9 @@ import { sfx } from './ton.js';
 import { laden, sichern } from './speicher.js';
 
 function beispiel() {
-  const S = E.createLobby({ laenge: 'normal', stufe: 'normal', start: 'klein', zahl: 7 }, 'DEMO'); S.rng = 4711;
+  const S = E.createLobby({ laenge: 'normal', stufe: 'normal', start: 'echt', zahl: 7 }, 'DEMO'); S.rng = 4711;
   S.players = [{ id: 'p1', name: 'Ihr', choice: { kind: 'eigen', short: 'Ihr', name: 'Eure Partei', color: '#5e5ce6', pos: Object.fromEntries(TK.map((t, i) => [t, [3, 2, 2, 3, 3, 2, 3, 3][i]])), focus: ['wohnen', 'klima', 'sozial'] } }]; E.startGame(S);
-  const me = S.parties[0]; E.setProgramm(S, 'p1', { pos: me.pos, focus: me.focus, profil: 'nah', heimat: 'nw' }); me.money = 900; me.stab.kampagne = 1; E.starte(S, 'p1', 'werben', { n: 0 }); E.starte(S, 'p1', 'stand', { l: 'nw', t: 'wohnen' }); E.starte(S, 'p1', 'presse', { t: 'wohnen', ton: 'nah' });
+  const me = S.parties[0]; E.setProgramm(S, 'p1', { pos: me.pos, focus: me.focus, profil: 'nah', heimat: 'nw' }); me.money = 900; me.erf = 9; me.stab.kampagne = 1; E.starte(S, 'p1', 'werben', { n: 0 }); E.starte(S, 'p1', 'stand', { l: 'nw', t: 'wohnen' }); E.starte(S, 'p1', 'presse', { t: 'wohnen', ton: 'nah' });
   for (let i = 0; i < 3; i++) { me.ereignis = []; E.woche(S); } me.ereignis = []; E.starte(S, 'p1', 'social', { t: 'klima', n: 0, ton: 'nah' }); E.starte(S, 'p1', 'buero', { l: 'ni' }); E.starte(S, 'p1', 'talk', { t: 'wohnen', ton: 'nah' }); E.woche(S); me.ereignis = [];
   const x = me.post.find(p => p.E?.stimmen?.length > 1 && p.E.gut > p.E.mies) || me.post.find(p => p.E?.stimmen?.length) || me.post.at(-1), ev = { id: 'demo', art: 'krise', t: 'klima', l: 'nw', not: 1, titel: 'Hochwasser in Nordrhein-Westfalen', text: 'Orte sind abgeschnitten, Helfer sind im Dauereinsatz.', bis: S.woche + 1 }; ev.opts = krisenOptionen(S, me, ev);
   const gegner = [...S.parties].sort((a, b) => b.poll - a.poll)[0].id; return { S, V: sicht(S, 'p1'), x, ev, gegner };
@@ -27,23 +28,40 @@ const kapitel = D => [
     ['.ichk', [], 'Das seid ihr. Die Zahl zeigt, wie viele euch heute wählen würden.'],
     ['.geldk', [], 'Das ist eure Kasse. Fast alles, was ihr tut, kostet Geld.'],
     ['.uhrz', [], 'Die Zeit läuft Woche für Woche bis zur Wahl. Hier haltet ihr sie an. Wie schnell sie läuft, stellt ihr im Menü ein.'],
-    ['.blatt .liste', [{ k: 'ueberblick' }, { k: 'rang' }], 'Am Ende gewinnt, wer den meisten Einfluss hat. Den gibt es für Wahlergebnisse, Länder, Ministerien, Gesetze und erreichte Ziele.'],
+    ['.blatt .liste', [{ k: 'ueberblick' }, { k: 'rang' }], 'Am Ende gewinnt, wer den meisten Einfluss hat. Den gibt es für Wahlergebnisse, Länder, Ministerien, Gesetze und erreichte Ziele. Wer klein anfängt, bekommt für jeden Erfolg mehr.'],
     ['.jetzt', [], 'Hier steht immer genau eine Sache: das, was gerade am wichtigsten ist. Mehr müsst ihr nicht im Blick haben.']] ],
   ['Überblick', 'raster', [
     ['.ueberk', [], 'Alles zum Nachschauen findet ihr unter diesem Knopf.'],
     ['.blatt .tafel', [{ k: 'ueberblick' }], 'Oben geht es um das Land, unten um euch. Unter jedem Namen steht schon das Wichtigste.'],
     ['.blatt .liste', [{ k: 'ueberblick' }, { k: 'umfrage' }], 'Die Umfrage. Tippt eine Partei an, dann seht ihr, was ihr mit ihr machen könnt.'],
     ['.blatt .liste', [{ k: 'ueberblick' }, { k: 'themen' }], 'Darüber redet das Land. Das kleine Zeichen rechts zeigt, wem man bei dem Thema am meisten zutraut.'],
-    ['.gk', [], 'Die Karte zeigt alle 299 Wahlkreise. Eine rote Zahl heißt: So viele Wochen sind es noch bis zur Landtagswahl.'],
-    ['.ebk', [], 'Damit wechselt ihr die Ansicht: wer vorn liegt, wo ihr stark seid, wer welches Land regiert.'],
-    ['.blatt .lkfeld', [{ k: 'land', l: 'nw' }], 'Tippt ein Land an und schaut hinein. Mit dem Knopf unten tut ihr etwas genau dort.']] ],
+    ['.ebk', [], 'Die Karte hat drei Ansichten: wer welches Land regiert, wer in Umfragen vorn liegt und wo ihr stark seid.']] ],
+  ['Die Länder', 'land', [
+    ['.gk', [], 'Alle 16 Länder starten mit ihren echten Regierungen. Streifen heißen: Diese Parteien regieren zusammen. Die breitesten stellen die Spitze.'],
+    ['.landreg', [{ k: 'land', l: 'nw' }], 'Regieren kann nur, wer im Landtag eine Mehrheit findet. Das bleibt so bis zur nächsten Landtagswahl, auch wenn die Umfragen fallen.'],
+    ['.blatt .laenderl', [{ k: 'ueberblick' }, { k: 'bundesrat' }], 'Hier stehen alle Länder und wann dort gewählt wird. Mitregieren lohnt sich, auch als kleiner Partner.'],
+    ['.blatt .tafel', [{ k: 'land', l: 'nw' }, { k: 'landtun', l: 'nw' }], 'Und das könnt ihr direkt vor Ort tun.']] ],
   ['Handeln', 'planen', [
     ['.planenk', [], 'Der wichtigste Knopf. Die Striche zeigen, wie viele Plätze in eurem Team belegt sind.'],
-    ['.blatt .ziele', [HA], 'Fragt euch zuerst: Was wollen wir erreichen? Dann tippt ihr auf das passende Feld.'],
-    ['.blatt .liste', [HA, Z('auftritt')], 'Was sich gerade lohnt, steht oben. Orange heißt: Das geht im Moment nicht, und daneben steht warum.'],
+    ['.enge', [HA], 'Hier steht, was euch gerade am meisten schadet. Tippt es an, dann seht ihr, was dagegen hilft.'],
+    ['.blatt .vierer', [HA], 'Oder ihr sucht selbst aus, was ihr tun wollt.'],
+    ['.blatt .liste', [HA, Z('auftritt')], 'Unter jedem Namen steht, was es bringt. Grüne Pfeile helfen, rote schaden. Drei Pfeile sind stark, einer ist schwach.'],
     ['.felder', [HA, Z('auftritt'), V('presse', { t: 'wohnen' })], 'Ihr legt fest, worum es geht und wie ihr klingt. Alles ist schon sinnvoll ausgefüllt.'],
+    ['.folgen', [HA, Z('auftritt'), V('presse', { t: 'wohnen' })], 'Das bringt euch dieses Vorhaben. Nichts hilft gegen alles: Wem die Leute nicht glauben, dem nützt mehr Werbung wenig.'],
     ['.prognose', [HA, Z('auftritt'), V('presse', { t: 'wohnen' })], 'Die Sterne sind eine Schätzung. Unter „Genauer“ seht ihr, wem es gefällt und wem nicht.'],
     ['.blatt .laufz', [HA], 'Das läuft gerade. Die kleine Zahl sind die Wochen, die es noch dauert. Tippt etwas an, um es zu ändern oder abzubrechen.']] ],
+  ['Fähigkeiten', 'stern', [
+    ['.kontok', [HA, { k: 'faehig' }], 'Für alles, was ihr tut, bekommt ihr Erfahrung.'],
+    ['.blatt .liste', [HA, { k: 'faehig' }], 'Damit baut ihr aus, was ihr besonders gut können wollt. Alles schafft niemand, also entscheidet euch früh.'],
+    ['.blatt .liste', [HA, { k: 'faehig', wahl: 'orga' }], 'Jede Stufe hilft ein bisschen. Die dritte und die fünfte bringen etwas Besonderes.']] ],
+  ['Ideologie', 'buch', [
+    ['.ideok', [HA, { k: 'ideo' }], 'Woran glaubt eure Partei? Je tiefer die Überzeugung, desto treuer eure Anhänger.'],
+    ['.blatt .liste', [HA, { k: 'ideo' }], 'Bei Themen, die dazu passen, glaubt man euch mehr. Bei anderen weniger. Deshalb sollten Ideologie und Programm zusammenpassen.'],
+    [null, [], 'Ihr könnt sie wechseln: öffentlich oder nur intern. Intern merkt es niemand, aber es darf dann auch nie herauskommen.']] ],
+  ['Führungskreis', 'umbau', [
+    ['.geheim', [HA, { k: 'kreis' }], 'Manches klärt man besser hinter verschlossenen Türen. Alles Heimliche hinterlässt aber Spuren. Je mehr Spuren, desto eher fliegt es auf.'],
+    ['.blatt .liste', [HA, { k: 'kreis' }], 'Ihr könnt Leute einweihen, heimlich mit anderen Parteien reden, einen Sturz vorbereiten oder Spuren verwischen.'],
+    [null, [], 'Wer mitwisst, hilft euch. Aber jeder kann auch reden. Haltet den Kreis klein und eure Partei zufrieden.']] ],
   ['Eigene Ideen', 'idee', [
     ['.ideek', [HA], 'Ihr habt etwas anderes im Kopf? Schreibt es einfach auf.'],
     ['.blatt .liste', [HA, { k: 'idee', text: 'Wir holen uns die Wähler der Konkurrenz beim Thema Wohnen' }], 'Ich suche dann das passende Vorhaben heraus und fülle es für euch aus.'],
@@ -87,7 +105,8 @@ const kapitel = D => [
     ['.blatt .vsk', [{ k: 'ueberblick' }, { k: 'schutz' }], 'Der Verfassungsschutz achtet darauf, ob eine Partei die Demokratie angreift. Meinungen allein zählen nie, und alle fangen bei null an.']] ],
   ['Der große Plan', 'plan2', [
     ['.blatt .liste', [{ k: 'plan' }], 'Mit einem großen Plan ändert ihr das ganze Land, vom Politikwechsel bis zum neuen Grundgesetz.'],
-    ['.blatt .schr', [{ k: 'plan', wahl: 'volk' }], 'Jeder Plan hat drei Schritte. Für alle Parteien ist er gleich schwer.']] ],
+    ['.blatt .schr', [{ k: 'plan', wahl: 'volk' }], 'Hier steht Schritt für Schritt, wie ihr dahin kommt. Für alle Parteien ist es gleich schwer.'],
+    [null, [], 'Wer die Demokratie abschaffen will, braucht sehr viel Vorbereitung. Klappt es, regiert ihr mit Befehlen, und der Widerstand wächst. Klappt es nicht, ist eure Partei verboten.']] ],
   ['Riskante Wege', 'tricks', [
     ['.blatt .liste', [HA, Z('tricks')], 'Hetzen, schummeln, bestechen: Das alles geht. Es wirkt schnell, aber es kann auffliegen.'],
     [null, [], 'Je öfter ihr trickst, desto eher erwischt man euch. Dann verliert ihr Vertrauen, Leute und manchmal alles.']] ],
@@ -102,7 +121,7 @@ export function Rundgang({ i, setI, leitet = true, ende, lobby }) {
   const D = useMemo(beispiel, []), K = useMemo(() => kapitel(D), [D]), L = useMemo(() => flach(K), [K]), n = Math.max(0, Math.min(i, L.length - 1)), { z: ziel, auf, t: text, n: kap } = L[n], [liste, setListe] = useState(leitet && i === 0 && !lobby && (laden('politivo.kapitel') || []).length > 0), [r, setR] = useState(null), box = useRef(), wurzel = useRef(), letzter = n === L.length - 1;
   const uhr = { an: false, pause: 'start', war: 5200, tempo: 9000, stufe: 1 }, probe = async (k, x) => E.probe(D.S, 'p1', k, x);
   useLayoutEffect(() => { // Lichtkegel folgt dem Ziel, auch wenn sich noch etwas bewegt
-    let t, z = 0; const mess = () => { const W = wurzel.current; if (!W) return; const e = ziel && W.querySelector(ziel); if (!e) { setR(null); if (ziel && z++ < 30) t = setTimeout(mess, 60); return; } if (z === 0 || z === 6) { const sc = e.closest('.blattin'); if (sc) { const b = e.getBoundingClientRect(), s = sc.getBoundingClientRect(); if (b.top < s.top || b.bottom > s.bottom - 40) sc.scrollTop += b.top - s.top - 10; } } const a = W.getBoundingClientRect(), b = e.getBoundingClientRect(), y0 = Math.max(b.top - a.top - 7, 6), y1 = Math.min(b.bottom - a.top + 7, a.height - 6); setR({ x: Math.max(4, b.left - a.left - 7), y: y0, w: Math.min(a.width - 8, b.width + 14), h: Math.max(24, y1 - y0), H: a.height }); if (z++ < 14) t = setTimeout(mess, 60); }; mess(); addEventListener('resize', mess); return () => { clearTimeout(t); removeEventListener('resize', mess); };
+    let t, z = 0; const mess = () => { const W = wurzel.current; if (!W) return; const e = ziel && W.querySelector(ziel); if (!e) { setR(null); if (ziel && z++ < 30) t = setTimeout(mess, 60); return; } if (z === 0 || z === 6) { const sc = e.closest('.blattin'); if (sc) { const b = rechteck(e), s = rechteck(sc); if (b.top < s.top || b.bottom > s.bottom - 40) sc.scrollTop += b.top - s.top - 10; } } const a = rechteck(W), b = rechteck(e), y0 = Math.max(b.top - a.top - 7, 6), y1 = Math.min(b.bottom - a.top + 7, a.height - 6); setR({ x: Math.max(4, b.left - a.left - 7), y: y0, w: Math.min(a.width - 8, b.width + 14), h: Math.max(24, y1 - y0), H: a.height }); if (z++ < 14) t = setTimeout(mess, 60); }; mess(); addEventListener('resize', mess); return () => { clearTimeout(t); removeEventListener('resize', mess); };
   }, [n]);
   useEffect(() => { box.current?.focus({ preventScroll: true }); if (L[n].i === L[n].von - 1) { const g = laden('politivo.kapitel') || []; if (!g.includes(L[n].k)) sichern('politivo.kapitel', [...g, L[n].k]); } }, [n]);
   const vor = () => { if (!leitet) return; sfx.tipp(); letzter ? ende(true) : setI(n + 1); }, zur = () => { sfx.tab(); setI(Math.max(0, n - 1)); }, platz = r && (r.y > r.H - r.y - r.h), pos = !r ? { top: '34%' } : r.h > r.H * .55 ? { bottom: '12px' } : platz ? { bottom: Math.min(r.H - 236, Math.max(12, r.H - r.y + 12)) + 'px' } : { top: Math.min(r.H - 238, r.y + r.h + 12) + 'px' };

@@ -28,7 +28,7 @@ func main() {
 	// Läuft Politivo schon? Zwei Fenster würden sich gegenseitig den Spielstand überschreiben
 	sperre, err := net.Listen("tcp", "127.0.0.1:48897")
 	if err != nil {
-		if c, e := net.DialTimeout("tcp", "127.0.0.1:48897", time.Second); e == nil { c.Close(); hinweis("Politivo läuft schon."); return }
+		if c, e := net.DialTimeout("tcp", "127.0.0.1:48897", time.Second); e == nil { c.Close(); if !nachVorn() { hinweis("Politivo läuft schon.") }; return }
 	} else { defer sperre.Close() }
 	a := neueApp(ordner, mitgeliefert, zufall())
 	l, err := net.Listen("tcp", "127.0.0.1:0")

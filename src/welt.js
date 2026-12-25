@@ -1,5 +1,6 @@
 // Politivo – Stimmung im Land, bekannte Köpfe, Abwerben und viele weitere Möglichkeiten (seit Version 6).
 // Alles hier gilt für jede Partei gleich. Links- und Rechtsextremismus folgen denselben Regeln und haben dieselben Folgen.
+import { fk } from './macht.js';
 import { TOPICS, TOPIC_KEYS as TK, GROUPS, GROUP_KEYS as GK, IND_KEYS as IK, INDICATORS, LAWS } from './data.js';
 import { LAENDER, LAND_KEYS as LK, EW_SUMME } from './karte.js';
 import { VORHABEN, UMFANG } from './vorhaben.js';
@@ -143,7 +144,7 @@ export function weltSchaetz(S, p, k, x) { // [Symbol, Text, Laune]
 const grundWeg = (S, q) => q.glaub < 42 || S.woche - (q.skandal || -99) < 9, klageChance = z => clamp(.16 + .19 * Math.abs(z.lvl - 3), .1, .6);
 function ideeSicht(S, p, text) { const a = ideeArt(text), n = ideeNeu(text, p.ideen || []); return [a === 'illegal' ? 'achtung' : 'idee', a === 'illegal' ? 'Das ist strafbar und fliegt fast sicher auf' : n < .6 ? 'So etwas habt ihr schon gemacht' : `${ideeName[a]}: ${{ hilfe: 'Das kommt fast immer gut an', nah: 'Das macht euch nahbar', protest: 'Eure Anhänger freut es, andere stört es', show: 'Kann groß werden oder peinlich', geld: 'Beliebt, riecht aber nach Stimmenkauf', einladung: 'Zeigt Größe', sonst: 'Schwer vorherzusagen' }[a]}`, a === 'illegal' ? -1 : n < .6 ? -1 : ['hilfe', 'nah', 'einladung'].includes(a) ? 1 : 0]; }
 
-const auffliegt = (S, p, x) => rnd(S) < x + .09 * Math.max(0, (p.tricks || []).filter(w => S.woche - w < 24).length - 1);
+const auffliegt = (S, p, x) => rnd(S) < (1 - .12 * fk(p, 'geheim')) * x + .09 * Math.max(0, (p.tricks || []).filter(w => S.woche - w < 24).length - 1);
 export function weltUmsetzen(S, p, V, { sag, fertig, thema, eindruck, auf, h }) { // letzte Woche eines neuen Vorhabens. Gibt true zurück, wenn es hier geregelt ist
   const { k, x } = V, r = h.r, q = x.q && party(S, x.q), G = (w, o) => geste(S, p.id, w, { r, ...o }), nm = VORHABEN[k].name;
   switch (k) {

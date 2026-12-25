@@ -1,4 +1,5 @@
 // Urni, der kleine Helfer: führt beim ersten Mal durch jeden Bildschirm und gibt auf Tippen Rat.
+import { rechteck } from './fenster.js';
 import { h, Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cx } from './teile.jsx';
@@ -30,8 +31,8 @@ export function Sprich({ text, fertig }) {
 export function Tour({ schritte, fertig, aus }) {
   const [i, setI] = useState(0), [r, setR] = useState(null), box = useRef();
   const da = useRef(schritte.filter(([s]) => document.querySelector('.app ' + s))).current, st = da[i];
-  const mess = () => { if (!st) return; const app = document.querySelector('.app').getBoundingClientRect(), e = document.querySelector('.app ' + st[0]); if (!e) return; const b = e.getBoundingClientRect(), y0 = Math.max(b.top - app.top - 8, 6), y1 = Math.min(b.bottom - app.top + 8, app.height - 6); setR({ x: b.left - app.left - 8, y: y0, w: b.width + 16, h: Math.max(20, y1 - y0), H: app.height }); };
-  useLayoutEffect(() => { if (!st) { fertig(); return; } const e = document.querySelector('.app ' + st[0]); const f = e.closest(".cta,header,.brett") ? null : 'smooth'; if (f) { const b = e.getBoundingClientRect(), sc = e.closest('.inhalt,.vollin,.hand'); if (sc) { const sb = sc.getBoundingClientRect(), hoch = Math.min(b.height, sb.height * .5); sc.scrollBy({ top: b.top - sb.top - Math.max(12, (sb.height - hoch) / 2 - 60), behavior: 'instant' }); } } mess(); const t = setTimeout(mess, 60); addEventListener('resize', mess); return () => { clearTimeout(t); removeEventListener('resize', mess); }; }, [i]);
+  const mess = () => { if (!st) return; const app = rechteck(document.querySelector('.app')), e = document.querySelector('.app ' + st[0]); if (!e) return; const b = rechteck(e), y0 = Math.max(b.top - app.top - 8, 6), y1 = Math.min(b.bottom - app.top + 8, app.height - 6); setR({ x: b.left - app.left - 8, y: y0, w: b.width + 16, h: Math.max(20, y1 - y0), H: app.height }); };
+  useLayoutEffect(() => { if (!st) { fertig(); return; } const e = document.querySelector('.app ' + st[0]); const f = e.closest(".cta,header,.brett") ? null : 'smooth'; if (f) { const b = rechteck(e), sc = e.closest('.inhalt,.vollin,.hand'); if (sc) { const sb = rechteck(sc), hoch = Math.min(b.height, sb.height * .5); sc.scrollBy({ top: b.top - sb.top - Math.max(12, (sb.height - hoch) / 2 - 60), behavior: 'instant' }); } } mess(); const t = setTimeout(mess, 60); addEventListener('resize', mess); return () => { clearTimeout(t); removeEventListener('resize', mess); }; }, [i]);
   useEffect(() => { box.current?.focus({ preventScroll: true }); }, [i]);
   if (!st || !r) return null;
   const unten = r.y + r.h / 2 < r.H * .5 && r.y + r.h < r.H - 170, weiter = () => (sfx.tipp(), i + 1 < da.length) ? setI(i + 1) : fertig(), klemm = unten ? { top: r.y + r.h + 14 + 'px' } : r.y > 190 ? { bottom: r.H - r.y + 14 + 'px' } : { bottom: '110px' };

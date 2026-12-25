@@ -4,15 +4,18 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import * as E from './engine.js';
 import { TOPICS, TOPIC_KEYS as TK } from './data.js';
 import { VORHABEN } from './vorhaben.js';
-import { Ico, PIcon, Karte, farbeVon, Zahl, Balken, hell, komma, geld, vz, cx, useBreit } from './teile.jsx';
+import { LAENDER, LAND_KEYS as LK } from './karte.js';
+import { Ico, PIcon, Zeile, Karte, farbeVon, regiert, Zahl, Balken, hell, komma, geld, vz, cx, useBreit } from './teile.jsx';
 import { P, wer, wochen, lawOf, Trend } from './gemeinsam.jsx';
 import { Planen, Ziel, Vorhaben, Idee } from './planen.jsx';
 import * as B from './blaetter.jsx';
 import * as N from './seiten.jsx';
+import * as F from './fuehrung.jsx';
 import { Handbuch } from './handbuch.jsx';
 import { sfx } from './ton.js';
+import { breitePunkte } from './fenster.js';
 
-const EBENEN = { vorn: ['karte', 'Vorn', 'Wer in jedem Wahlkreis vorn liegt'], wir: ['volk', 'Wir', 'Wo ihr stark seid'], laender: ['staat', 'Länder', 'Wer welches Land regiert'] };
+const EBENEN = { laender: ['staat', 'Regiert', 'Wer welches Land regiert'], vorn: ['karte', 'Umfrage', 'Wer in jedem Wahlkreis vorn liegt'], wir: ['volk', 'Wir', 'Wo ihr stark seid'] };
 export function Uhr({ S, uhr, ab, solo, demo }) { // Datum, Wochen bis zur Wahl, Anhalten. Das Tempo steht im Menü
   const an = uhr.an, st = uhr.pause === 'start', wer1 = uhr.pause && !st && !solo && S.players?.find(p => p.id === uhr.pause), n = S.restW;
   return <div class="uhrz"><button type="button" class={cx('uhrk', (uhr.pause || !an && !solo) && 'steht')} aria-label={uhr.pause ? 'Zeit laufen lassen' : 'Zeit anhalten'} onClick={() => { if (demo) return; uhr.pause ? sfx.an() : sfx.ab(); ab({ t: 'pause', on: !uhr.pause }); }}><Ico n={uhr.pause ? 'play' : 'pause'} s={20} w={2.4} /></button>
@@ -27,13 +30,16 @@ function jetzt(S, me, ich, toast) {
   if (toast) L.push({ ico: toast.x.ico, t: toast.x.titel, x: toast.x.E ? B.urteil(toast.x.E)[1] : toast.x.text, xc: toast.x.E && B.urteil(toast.x.E)[0], c: 'neu', auf: { k: 'ergebnis', x: toast.x } });
   if (stimm.length) L.push({ ico: 'gesetz', t: stimm[0].typ === 'mv' ? 'Misstrauensvotum' : lawOf(stimm[0]).name, x: 'Eure Stimme fehlt noch', c: 'lila', auf: { k: 'gesetze' } });
   const st = me.plan && E.planStand(S, me); if (st?.kann) L.push({ ico: 'plan2', t: 'Euer großer Plan ist bereit', x: st.knopf, c: 'lila', auf: { k: 'plan' } });
+  if (S.regime) { const ich1 = S.regime.von === ich, w = Math.round(S.druck); L.push({ ico: ich1 ? 'regime' : 'widerstand', t: ich1 ? `Widerstand: ${w} von 100` : `Das Regime wackelt: ${w} von 100`, x: ich1 ? (n => n >= 1 ? `${n} ${n === 1 ? 'Befehl' : 'Befehle'} frei` : 'Nächste Woche gibt es einen neuen Befehl')(Math.floor(S.regime.bef || 0)) : 'Bei 100 ist es vorbei', xc: ich1 && w > 70 ? 'schlecht' : '', c: ich1 && w > 70 ? 'eil' : 'lila', auf: ich1 ? { k: 'macht' } : { k: 'ziel', kat: 'plan' } }); }
   const viele = L.length; if (!me.proj.length) L.push({ ico: 'planen', t: 'Gerade läuft nichts', x: 'Sucht euch etwas aus', c: 'lila', auf: { k: 'planen' } });
   const f = B.wichtigNews(S, me).at(-1); if (f) L.push({ ico: f.k, t: f.text, x: S.woche - f.w > 1 ? `Vor ${S.woche - f.w} Wochen` : S.woche === f.w ? 'Diese Woche' : 'Letzte Woche', auf: { k: 'news' } });
   if (!L.length) L.push({ ico: 'news', t: 'Noch nichts passiert', x: 'Nachrichten', auf: { k: 'news' } }); return { ...L[0], mehr: viele - 1 };
 }
 
+function useWeit() { const w = () => breitePunkte() >= 1800, [b, set] = useState(w); useEffect(() => { const f = () => set(w()); addEventListener('politivo-groesse', f); return () => removeEventListener('politivo-groesse', f); }, []); return b; } // sehr breite Bildschirme bekommen eine Spalte mehr
+
 export function Zentrale({ S, ich, uhr, solo, host, ab: senden, probe, auf, setAuf, demo, kopf, sn, gesehen, erster }) {
-  const me = P(S, ich), breit = useBreit() && !demo, [eb, setEb] = useState('vorn'), [toast, setToast] = useState(null), warte = useRef(false), letzt = useRef(me.post.at(-1)?.n || 0), gez = useRef(new Set());
+  const me = P(S, ich), breit = useBreit() && !demo, weit = useWeit() && breit, [eb, setEb] = useState('laender'), [toast, setToast] = useState(null), warte = useRef(false), letzt = useRef(me.post.at(-1)?.n || 0), gez = useRef(new Set());
   const geh = x => setAuf(a => [...a, x]), neu = x => { if (demo) return; sfx.tab(); setAuf([x]); }, zu = () => setAuf([]), zurueck = auf.length > 1 ? () => setAuf(a => a.slice(0, -1)) : undefined;
   const ab = m => { if (demo) return; if (m.t === 'ev') { warte.current = true; zu(); } senden(m); };
   // Neue Ergebnisse: nach einer Antwort gleich zeigen, sonst auf der Karte „Jetzt“
@@ -42,16 +48,18 @@ export function Zentrale({ S, ich, uhr, solo, host, ab: senden, probe, auf, setA
   useEffect(() => { if (demo || auf.length) return; const e = me.ereignis.find(e => !gez.current.has(e.id)); if (e) { gez.current.add(e.id); setAuf([{ k: 'ereignis', id: e.id }]); } }, [me.ereignis.map(e => e.id).join(), auf.length]);
   useEffect(() => { if (!demo && auf[0]?.k === 'news') gesehen?.({ news: S.feed.at(-1)?.n || 0 }); }, [auf[0]?.k, S.woche]);
   // Tastatur am PC: Leertaste hält an, H handeln, U Überblick, Ziffern wählen aus, Escape geht zurück
-  useEffect(() => { if (demo) return; const f = e => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('.tour,.app>.blattbg,.rundgang')) return; const k = e.key.toLowerCase(); if (k === ' ') { if (e.target.tagName === 'BUTTON') return; e.preventDefault(); senden({ t: 'pause', on: !uhr.pause }); uhr.pause ? sfx.an() : sfx.ab(); } else if (k === 'h') neu({ k: 'planen' }); else if (k === 'u') neu({ k: 'ueberblick' }); else if (k === 'p') neu({ k: 'partei' }); else if (k === 'n') neu({ k: 'news' }); else if (/^[1-9]$/.test(k)) document.querySelectorAll('.blatt .wege>button, .blatt .tafel>button, .blatt .liste>button')[+k - 1]?.click(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); });
+  useEffect(() => { if (demo) return; const f = e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('.tour,.app>.blattbg,.rundgang')) return; const k = e.key.toLowerCase(); if (k === ' ') { if (e.target.tagName === 'BUTTON') return; e.preventDefault(); senden({ t: 'pause', on: !uhr.pause }); uhr.pause ? sfx.an() : sfx.ab(); } else if (k === 'h') neu({ k: 'planen' }); else if (k === 'u') neu({ k: 'ueberblick' }); else if (k === 'p') neu({ k: 'partei' }); else if (k === 'n') neu({ k: 'news' }); else if (/^[1-9]$/.test(k)) document.querySelectorAll('.blatt .wege>button, .blatt .tafel>button, .blatt .liste>button')[+k - 1]?.click(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); });
 
   const pl = E.plaetze(me), krise = S.lage && S.woche - S.lage.w < 2 ? S.lage.l : null, J = jetzt(S, me, ich, toast), EB = Object.keys(EBENEN), n = me.proj.length;
-  const karte = <div class="feld gk"><Karte farbe={farbeVon(S, eb, ich)} zeichen={l => ({ zeit: S.states[l].lt <= 9 ? S.states[l].lt : 0, bueros: eb === 'wir' ? me.buero[l] : 0, hier: me.proj.some(v => v.x.l === l) ? 1 : 0 })} puls={l => l === krise} waehle={l => neu({ k: 'land', l })} />
+  const karte = <div class="feld gk"><Karte farbe={farbeVon(S, eb, ich)} land={eb === 'laender' ? regiert(S) : null} zeichen={l => ({ zeit: S.states[l].lt <= 9 && !S.regime ? S.states[l].lt : 0, bueros: eb === 'wir' ? me.buero[l] : 0, hier: me.proj.some(v => v.x.l === l) ? 1 : 0 })} puls={l => l === krise} waehle={l => neu({ k: 'land', l })} />
     <button type="button" class="ebk" aria-label={`Ansicht: ${EBENEN[eb][2]}. Tippen zum Wechseln`} onClick={() => { if (demo) return; sfx.tab(); setEb(EB[(EB.indexOf(eb) + 1) % EB.length]); }}><Ico n={EBENEN[eb][0]} s={18} />{EBENEN[eb][1]}</button></div>;
   const kopfz = <div class="ichz"><button type="button" class="ichk" onClick={() => neu({ k: 'partei' })} aria-label="Eure Partei"><PIcon p={me} s={44} /><b><Zahl v={me.poll} /><small>%</small></b><Trend d={me.poll - me.last} s={16} /></button><button type="button" class={cx('geldk', me.money < 0 && 'schlecht')} onClick={() => neu({ k: 'finanzen' })} aria-label="Finanzen"><Ico n="kasse" s={18} /><b>{geld(me.money)}</b></button></div>;
   const jk = <button type="button" class={cx('jetzt', J.c)} key={J.t} onClick={() => { if (J.c === 'neu') setToast(null); neu(J.auf); }}><span class="ik"><Ico n={J.ico} /></span><span class="zt"><b>{J.t}</b><span class={J.xc}>{J.x}</span></span>{J.mehr > 0 ? <i class="zahlp">+{J.mehr}</i> : <span class="pfeil"><Ico n="weiter" s={18} /></span>}</button>;
   const oben = auf.length > 0 && <Oben key={auf.length === 1 ? 'a' : 'b'} {...{ S, me, ich, solo, host, ab, probe, geh, zu, zurueck, demo, setAuf, x: auf.at(-1) }} />;
-  if (breit) return <div class="pc">
+  const bald = [...LK].sort((a, b) => S.states[a].lt - S.states[b].lt).slice(0, 4);
+  if (breit) return <div class={cx('pc', weit && 'weit')}>
     <aside class="pcl">{kopfz}{jk}<h3 class="absatz">Umfrage<button type="button" class="textk" onClick={() => neu({ k: 'umfrage' })}>Alles</button></h3><div class="pcu">{[...S.parties].sort((a, b) => b.poll - a.poll).map(p => <button type="button" key={p.id} class={p.id === ich ? 'ich' : ''} onClick={() => neu(p.id === ich ? { k: 'partei' } : { k: 'rivale', id: p.id })}><PIcon p={p} s={28} /><Balken v={p.poll * 2.4} farbe={hell(p.color)} /><b>{komma(p.poll)}</b></button>)}</div><h3 class="absatz">Darüber redet das Land</h3><div class="pcu">{[...TK].sort((a, b) => S.themen[b] - S.themen[a]).slice(0, 4).map(t => <button type="button" key={t} onClick={() => neu({ k: 'thema', t })}><Ico n={t} s={20} /><span class="n">{TOPICS[t].name}</span><b>{Math.round(S.themen[t])}</b></button>)}</div></aside>
+    {weit && <aside class="pcx"><h3 class="absatz">Zuletzt passiert<button type="button" class="textk" onClick={() => neu({ k: 'news' })}>Alles</button></h3><div class="karte liste">{[...S.feed].reverse().slice(0, 7).map(f => <Zeile key={f.n} pfeil onClick={() => neu({ k: 'meldung', f })} links={f.p && P(S, f.p) ? <PIcon p={P(S, f.p)} s={30} /> : <span class="ik"><Ico n={f.k} /></span>} titel={f.text} />)}</div>{!S.regime && <><h3 class="absatz">Nächste Landtagswahlen</h3><div class="karte liste">{bald.map(l => <Zeile key={l} pfeil onClick={() => neu({ k: 'land', l })} links={<PIcon p={P(S, S.states[l].holder)} s={30} />} titel={LAENDER[l].name} rechts={<span class={cx('wertr', S.states[l].lt <= 4 && 'mittel')}>{wochen(S.states[l].lt)}</span>} />)}</div></>}</aside>}
     <main class="pcm">{kopf(<Uhr {...{ S, uhr, ab, solo, demo }} />)}{karte}<Laufend1 {...{ me, pl, neu }} /><div class="zwei"><button type="button" class="knopf grau" onClick={() => neu({ k: 'ueberblick' })}><Ico n="raster" s={20} />Überblick<kbd>U</kbd></button><button type="button" class="knopf planenk" onClick={() => neu({ k: 'planen' })}><Ico n="planen" s={20} />Handeln<kbd>H</kbd></button></div></main>
     <aside class="pcr">{oben || <Planen {...{ S, me, geh: x => setAuf([{ k: 'planen' }, x]), zu, ab }} fest />}</aside></div>;
   return <>{kopf(<Uhr {...{ S, uhr, ab, solo, demo }} />)}<main class="zentrale">{kopfz}{karte}{jk}<div class="zwei"><button type="button" class="knopf grau ueberk" onClick={() => neu({ k: 'ueberblick' })}><Ico n="raster" s={20} />Überblick</button><button type="button" class={cx('knopf planenk', (erster || uhr.pause === 'leer') && 'bereit')} onClick={() => neu({ k: 'planen' })}><span class="pk"><span><Ico n="planen" s={20} />Handeln</span><span class="plp" aria-label={`${n} von ${pl} Plätzen belegt`}>{Array.from({ length: pl }, (_, i) => <i key={i} class={i < n ? 'an' : ''} />)}</span></span></button></div></main>{oben}</>;
@@ -61,11 +69,11 @@ export const Laufend1 = ({ me, pl, neu }) => <div class={cx('laufz', pl > 5 && '
 
 // ---------- Was gerade offen ist ----------
 export function Oben({ S, me, x, solo, ab, probe, geh, zu, zurueck, demo, setAuf }) {
-  const p = { S, me, geh, zu, zurueck, ab, demo }, K = JSON.stringify([x.k, x.v, x.id, x.t, x.l, x.key, x.vor, x.kat, x.sub, x.wahl, x.text]);
-  const ev = x.k === 'ereignis' && me.ereignis.find(e => e.id === x.id), d = x.k === 'deal' && (S.deals || []).find(d => d.id === x.id && d.st === 'offen'), weg = x.k === 'ereignis' && !ev && !x.ev || x.k === 'deal' && !d || x.k === 'laufend' && !me.proj.some(v => v.id === x.id) || x.k === 'vorhaben' && !E.sichtbar(S, me, x.v) || x.k === 'kabinett' && !S.gov;
+  const p = { S, me, geh, zu, zurueck, ab, demo }, K = JSON.stringify([x.k, x.v, x.id, x.t, x.l, x.key, x.vor, x.kat, x.sub, x.wahl, x.text, x.code]);
+  const ev = x.k === 'ereignis' && me.ereignis.find(e => e.id === x.id), d = x.k === 'deal' && (S.deals || []).find(d => d.id === x.id && d.st === 'offen'), weg = x.k === 'ereignis' && !ev && !x.ev || x.k === 'deal' && !d || x.k === 'laufend' && !me.proj.some(v => v.id === x.id) || x.k === 'vorhaben' && !E.sichtbar(S, me, x.v) || x.k === 'kabinett' && !S.gov || x.k === 'macht' && S.regime?.von !== me.id;
   useEffect(() => { if (weg) zurueck ? zurueck() : zu(); }, [weg]); if (weg) return null;
   switch (x.k) {
-    case 'planen': return <Planen {...p} />; case 'ziel': return <Ziel key={K} {...p} kat={x.kat} vor={x.vor} />; case 'idee': return <Idee key={K} {...p} setAuf={setAuf} text0={x.text} />;
+    case 'planen': return <Planen {...p} />; case 'helfen': return <F.Helfen {...p} code={x.code} />; case 'faehig': return <F.Faehig {...p} wahl={x.wahl} />; case 'ideo': return <F.Ideo {...p} />; case 'kreis': return <F.Kreis7 {...p} />; case 'macht': return <F.Macht {...p} />; case 'ziel': return <Ziel key={K} {...p} kat={x.kat} vor={x.vor} />; case 'idee': return <Idee key={K} {...p} setAuf={setAuf} text0={x.text} />;
     case 'vorhaben': return <Vorhaben key={K} {...p} k={x.v} vor={x.vor} fest={x.fest} sub0={x.sub} probe={probe} fertig={() => setAuf([])} />;
     case 'ueberblick': return <N.Ueberblick {...p} />; case 'stimmung': return <N.Stimmung {...p} />; case 'koepfe': return <N.Koepfe {...p} />; case 'wanderung': return <N.Wanderung {...p} />; case 'chronik': return <N.Chronik {...p} />; case 'warum': return <N.Warum {...p} />; case 'lage': return <N.Lage {...p} />;
     case 'umfrage': return <B.Umfrage {...p} />; case 'themen': return <B.Themen {...p} />; case 'thema': return <B.Thema {...p} t={x.t} />; case 'land': return <B.Land {...p} l={x.l} />; case 'landtun': return <B.LandTun {...p} l={x.l} />;

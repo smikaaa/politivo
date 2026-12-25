@@ -18,7 +18,7 @@ const standardAdresse = "https://raw.githubusercontent.com/smikaaa/politivo/main
 
 // Brücke zwischen Spiel und Programm. Das Spiel ruft PolitivoNative auf wie in der Handy-App, hier wird daraus eine Anfrage an das Programm.
 const bruecke = `<script>(()=>{const w=location.pathname.replace(/[^/]*$/,''),r=(n,b)=>{const x=new XMLHttpRequest();x.open('POST',w+n,false);x.send(b==null?'':b);return x.status===200?x.responseText:''},a=(n,b,gefragt)=>fetch(w+n,{method:'POST',body:b||''}).then(x=>x.text()).then(t=>{const v=+t;if(v>0||gefragt)window.politivoUpdate&&politivoUpdate(v)}).catch(()=>gefragt&&window.politivoUpdate&&politivoUpdate(-1));
-window.POLITIVO_PC=1;window.PolitivoNative={lesen:k=>r('lesen?k='+encodeURIComponent(k)),schreiben:(k,v)=>{r('schreiben?k='+encodeURIComponent(k),v||'')},bereit:()=>r('bereit'),startServer:c=>r('server?c='+encodeURIComponent(c||'')),stopServer:()=>{r('serveraus')},paket:()=>r('paket'),dateiwahl:1,updateSuchen:()=>{a('suchen','',1)},updateAdresse:u=>{r('adresse',u);a('suchen','',0)},updateInstallieren:p=>{a('installieren',p,0)},neuLaden:()=>{r('neu');location.reload()}};
+window.POLITIVO_PC=1;window.PolitivoNative={lesen:k=>r('lesen?k='+encodeURIComponent(k)),schreiben:(k,v)=>{r('schreiben?k='+encodeURIComponent(k),v||'')},bereit:()=>r('bereit'),startServer:c=>r('server?c='+encodeURIComponent(c||'')),stopServer:()=>{r('serveraus')},vollbild:()=>{a('vollbild')},paket:()=>r('paket'),dateiwahl:1,updateSuchen:()=>{a('suchen','',1)},updateAdresse:u=>{r('adresse',u);a('suchen','',0)},updateInstallieren:p=>{a('installieren',p,0)},neuLaden:()=>{r('neu');location.reload()}};
 addEventListener('load',()=>setTimeout(()=>a('suchen','',0),1500));})()</script>`
 
 type app struct {
@@ -82,6 +82,8 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s, err := startWlan(a.seite, r.URL.Query().Get("c"), 8899)
 		if err != nil { io.WriteString(w, `{"ok":false,"ips":[]}`); return }
 		a.server = s; json.NewEncoder(w).Encode(map[string]any{"ok": true, "port": s.port, "key": s.schluessel, "ips": adressen()})
+	case "vollbild":
+		umschalten()
 	case "serveraus":
 		a.stopServer()
 	default:

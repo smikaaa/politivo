@@ -195,9 +195,9 @@ export const LAENGEN = {
 // ki: wie oft und wie gründlich KI-Parteien planen, streu: wie sehr sie danebenliegen, geld: ihre Einnahmen
 // zug: wie viele Vorhaben eine KI-Partei pro Woche anstoßen darf. feind: wie oft euch Gegner das Leben schwer machen
 export const STUFEN = {
-  leicht: { name: 'Leicht', ki: .36, zug: 1, streu: 1.3, geld: .75, eig: 1.4, feind: .4, wirk: 1.42, halt: .75, lang: .993, info: 'Zum Reinkommen. Vieles gelingt, die anderen machen Fehler.' }, normal: { name: 'Normal', ki: .53, zug: 1, streu: .75, geld: .95, eig: 1.2, feind: .8, wirk: 1.18, halt: .68, lang: .99, info: 'Mit einem guten Plan gewinnt ihr. Fehler kosten Stimmen.' },
-  schwer: { name: 'Schwer', ki: .82, zug: 1.12, streu: .35, geld: 1.2, eig: 1, feind: 1.4, wirk: 1.17, halt: .65, lang: .988, info: 'Starke Gegner, viel Gegenwind. Ihr müsst vorausplanen.' }, hart: { name: 'Hart', ki: 1, zug: 1.5, streu: .15, geld: 1.5, eig: .92, feind: 1.9, wirk: 1.12, halt: .63, lang: .987, info: 'Alle nehmen euch ins Visier, sobald ihr wachst.' } };
-export const STARTS = { klein: ['Kleine Partei', 'etwa 4 Prozent'], gleich: ['Alle gleich', 'gleiche Ausgangslage'] };
+  leicht: { name: 'Leicht', ki: .36, zug: 1, streu: 1.3, geld: .75, eig: 1.4, feind: .4, wirk: 1.45, halt: .75, lang: .993, info: 'Zum Reinkommen. Vieles gelingt, die anderen machen Fehler.' }, normal: { name: 'Normal', ki: .53, zug: 1, streu: .75, geld: .95, eig: 1.2, feind: .8, wirk: 1, halt: .68, lang: .99, info: 'Mit einem guten Plan gewinnt ihr. Fehler kosten Stimmen.' },
+  schwer: { name: 'Schwer', ki: .82, zug: 1.12, streu: .35, geld: 1.2, eig: 1, feind: 1.4, wirk: .96, halt: .65, lang: .988, info: 'Starke Gegner, viel Gegenwind. Ihr müsst vorausplanen.' }, hart: { name: 'Hart', ki: 1, zug: 1.5, streu: .15, geld: 1.5, eig: .92, feind: 1.9, wirk: .9, halt: .63, lang: .987, info: 'Alle nehmen euch ins Visier, sobald ihr wachst.' } };
+export const STARTS = { echt: ['Wie in echt', 'Größe wie bei der Wahl 2025'], klein: ['Alle klein', 'ihr fangt bei etwa 4 Prozent an'], gleich: ['Alle gleich', 'gleiche Ausgangslage'] };
 export const SZENEN = {
   keller: { name: 'Bei null anfangen', desc: 'Unter einem Prozent, kaum Geld, kein Büro.', ico: 'keller' },
   blitz:  { name: 'Vorgezogene Neuwahl', desc: 'Die Regierung ist geplatzt. Zehn Wochen Zeit.', ico: 'uhr' },

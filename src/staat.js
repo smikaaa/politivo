@@ -4,7 +4,9 @@ import { TOPICS, TOPIC_KEYS as TK, LAWS, IND_KEYS as IK, SITZE, STUFEN } from '.
 import { LAENDER, LAND_KEYS as LK } from './karte.js';
 import { geste, vorwurf, polar, menschen } from './volk.js';
 import { hakt } from './ereignisse.js';
-import { clamp, party, isGov, rel, zufrieden, H, meld, post, addRel, ereignis, neuwahl, setGov, autoMin, rnd, affinity, sainteLague, govIds, brStimmen, addPlan, MEHRHEIT } from './engine.js';
+import { clamp, party, isGov, rel, zufrieden, H, meld, post, addRel, ereignis, neuwahl, setGov, autoMin, rnd, affinity, sainteLague, govIds, addPlan, MEHRHEIT } from './engine.js';
+import { brJa, ohnePartei } from './laender.js';
+import { fk, vorber, IDEO, ideoStufe, ISTUFE, regimeNeu, naheIdeo } from './macht.js';
 
 const r1 = x => Math.round(x * 10) / 10, hz = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return (h ^ h >>> 15) >>> 0; };
 
@@ -23,15 +25,11 @@ export const mpNeu = (S, pid, l, k, z = 0) => { const c = k || kandidaten(S, pid
 export function mpWoche(S) { // Beliebtheit der Ministerpräsidenten
   const lage = IK.reduce((a, k) => a + S.land[k], 0) / IK.length; for (const l of LK) { const m = S.states[l].mp; if (m) m.pop = r1(clamp(m.pop + (47 + (m.art === 'fach' ? 5 : 0) - m.pop) * .03 + (rnd(S) - .5) * (m.art === 'star' ? 3.4 : 1.8) + (lage - 45) * .012, 15, 88)); }
 }
-// Nach einer Landtagswahl: Wer kann mit wem? Der stärkste Partner, der mitmacht, zuerst
-export function partnerFuer(S, l, res, f) { const drin = res.filter(x => x.v >= 5), ges = drin.reduce((a, x) => a + x.v, 0), me = drin.find(x => x.id === f); if (!me) return { allein: false, L: [] }; const L = []; for (const x of drin) if (x.id !== f && (me.v + x.v) * 2 > ges) L.push([x.id]); if (!L.length) for (const a of drin) for (const b of drin) if (a.id < b.id && a.id !== f && b.id !== f && (me.v + a.v + b.v) * 2 > ges) L.push([a.id, b.id]);
-  const F = party(S, f); return { allein: me.v * 2 > ges, L: L.map(ids => ({ ids, w: ids.reduce((a, id) => a + affinity(S, F, party(S, id)), 0) / ids.length + (rnd(S) - .5) * .2 })).filter(x => x.w > .1).sort((a, b) => b.w - a.w).slice(0, 3) }; }
-
 // ---------- Verfassungsschutz ----------
 // Stufen wie im echten Leben (Bundeszentrale für politische Bildung): Prüffall, Verdachtsfall, gesichert extremistisch. Radikale Meinungen allein zählen nie.
 export const VS = ['Nicht im Blick', 'Prüffall', 'Verdachtsfall', 'Gesichert extremistisch'];
 export const richtung = p => { const m = TK.reduce((a, t) => a + p.pos[t], 0) / 8; return p.plan?.k === 'kommunismus' || m < 2.2 ? 'linksextremistisch' : m > 3.8 ? 'rechtsextremistisch' : 'verfassungsfeindlich'; };
-export const exPlus = (S, p, d, grund) => { p.ex = r1(clamp((p.ex || 0) + d * (d > 0 ? 1 - (p.ex || 0) / 220 : 1))); if (d > 2 && grund) p.exg = [...(p.exg || []).filter(g => g[0] !== grund), [grund, S.woche]].slice(-4); };
+export const exPlus = (S, p, d, grund) => { if (d > 0 && fk(p, 'geheim') >= 5 && /[Gg]eheim|Angriff auf/.test(grund || '')) d *= .5; p.ex = r1(clamp((p.ex || 0) + d * (d > 0 ? 1 - (p.ex || 0) / 220 : 1))); if (d > 2 && grund) p.exg = [...(p.exg || []).filter(g => g[0] !== grund), [grund, S.woche]].slice(-4); };
 export function vsWoche(S, p) {
   p.ex = r1(clamp((p.ex || 0) - .8)); p.hitze = r1(clamp((p.hitze || 0) * .93)); if (p.hitze > 55) exPlus(S, p, (p.hitze - 50) * .05, 'Aufgeheizte Anhänger'); if (S.regime) return; const soll = p.ex >= 78 ? 3 : p.ex >= 54 ? 2 : p.ex >= 32 ? 1 : 0;
   if (soll > p.vs) { p.vsw = Math.max(0, p.vsw || 0) + 1; if (p.vsw >= [0, 1, 3, 5][p.vs + 1]) stufe(S, p, p.vs + 1); } else if (p.vs && p.ex < [0, 22, 40, 60][p.vs]) { p.vsw = Math.min(0, p.vsw || 0) - 1; if (p.vsw <= -7) stufe(S, p, p.vs - 1); } else p.vsw = 0;
@@ -47,7 +45,7 @@ export function stufe(S, p, n) {
 }
 export function verbot(S, p, text) { // Neuanfang nach einem Verbot oder einem gescheiterten Umsturz
   const h = H(S); meld(S, 'vs', `${text}: ${p.short}`, p.id); geste(S, p.id, -46, { r: h.r, halt: .8, reich: 1, w: 'extrem' }); p.members = Math.round(p.members * .3); p.money = Math.min(p.money, 90); p.proj = []; p.plan = null; p.umst = 0; p.kon = null; p.ex = 12; p.vs = 0; p.vsw = 0; p.hitze = 0; p.exg = []; p.glaub = 22; p.einig = 40; p.points = Math.round(p.points * .8);
-  const weg = p.seats; if (weg) { p.seats = 0; const R = S.parties.filter(q => q.seats), s = sainteLague(Object.fromEntries(R.map(q => [q.id, q.seats])), SITZE); for (const q of R) q.seats = s[q.id]; } for (const l of LK) if (S.states[l].holder === p.id) { const st = S.states[l], n = S.parties.filter(q => q !== p).sort((a, b) => st.sup[b.id] - st.sup[a.id])[0]; st.holder = n.id; st.mp = mpNeu(S, n.id, l); st.koal = []; }
+  const weg = p.seats; if (weg) { p.seats = 0; const R = S.parties.filter(q => q.seats), s = sainteLague(Object.fromEntries(R.map(q => [q.id, q.seats])), SITZE); for (const q of R) q.seats = s[q.id]; } ohnePartei(S, p.id);
   post(S, p, 'Eure Partei ist verboten', 'vs', { text: 'Ihr gründet euch neu, ohne die alten Ziele. Fast alles ist weg.' });
   if (S.gov && govIds(S).includes(p.id)) { if (S.gov.kanzler === p.id) uebergang(S, p); else { S.gov.partner = S.gov.partner.filter(x => x !== p.id); for (const k in S.gov.min) if (S.gov.min[k] === p.id) S.gov.min[k] = S.gov.kanzler; } }
 }
@@ -76,13 +74,13 @@ export const kontrolle = p => Object.values(p.kon || {}).reduce((a, n) => a + n,
 export const planName = k => PLAENE[k].name;
 export function planLaune(S, q, by) { // Wie gern eine andere Partei zustimmt. Wer mitmacht, hängt vom Programm ab, wie viele mitmachen, aber nicht: Der Durchschnitt wird herausgerechnet, getrennt für Regierung und Opposition
   const Z = planZiel(by), T = Object.keys(Z), d = x => T.length ? T.reduce((a, t) => a + Math.abs(x.pos[t] - Z[t]), 0) / T.length : hz(S.id + x.id + by.plan?.k) % 1000 / 500, A = S.parties.filter(x => x !== by && x.seats && isGov(S, x.id) === isGov(S, q.id)), g = Math.max(1, A.reduce((a, x) => a + x.seats, 0)), m = A.reduce((a, x) => a + d(x) * x.seats, 0) / g, sd = Math.sqrt(A.reduce((a, x) => a + (d(x) - m) ** 2 * x.seats, 0) / g) || 1, r = by.plan?.r || 0; // sd: Auch die Streuung ist bei jedem Plan gleich
-  return (r - (PLAENE[by.plan?.k]?.q > 400 ? 59 : 63)) / 15 + rel(S, q.id, by.id) / 120 + (isGov(S, q.id) && isGov(S, by.id) ? .6 : -.1) + clamp((m - d(q)) / sd, -1.8, 1.8) * .5 - ((by.vs || 0) > 1 ? 1.2 : 0) + ((S.zusagen || []).some(z => z.p === q.id && z.fuer === by.id) ? 1.6 : 0);
+  return (r - (PLAENE[by.plan?.k]?.q > 400 ? 59 : 63)) / 15 + rel(S, q.id, by.id) / 120 + (isGov(S, q.id) && isGov(S, by.id) ? .6 : -.1) + clamp((m - d(q)) / sd, -1.8, 1.8) * .5 - ((by.vs || 0) > 1 ? 1.2 : 0) + .05 * fk(by, 'verh') + (fk(by, 'verh') >= 5 ? .3 : 0) + ((S.zusagen || []).some(z => z.p === q.id && z.fuer === by.id) ? 1.6 : 0);
 }
 export const planStimmen = (S, p) => S.parties.filter(q => q.seats).reduce((a, q) => a + (q === p || planLaune(S, q, p) > 0 ? q.seats : 0), 0);
-export const planLand = (S, p) => S.parties.reduce((a, q) => a + (q === p || planLaune(S, q, p) > 0 ? brStimmen(S, q.id) : 0), 0);
+export const planLand = (S, p) => { const J = Object.fromEntries(S.parties.map(q => [q.id, q === p || planLaune(S, q, p) > 0])); return brJa(S, id => J[id]); };
 export function planStand(S, p) { // Drei Schritte, die jeder Plan hat
   if (!p.plan) return null; const P = PLAENE[p.plan.k], k = S.gov?.kanzler === p.id, zeit = S.neuwahl || S.restW < 5, li = S.bills.some(b => b.typ === 'plan' && b.by === p.id) || S.abst?.von === p.id;
-  if (P.gegen) { const ko = kontrolle(p), c = putschChance(S, p); return { P, S: [['Kanzleramt', 'Ihr müsst die Regierung führen', k, k ? 100 : 0], ['Kontrolle über den Staat', `${Math.min(100, ko)} von 66 Punkten`, ko >= 66, ko / .66], ['Die Macht ergreifen', c < .35 ? 'Aussicht: schlecht' : c < .58 ? 'Aussicht: offen' : 'Aussicht: gut', false, c * 100]], kann: k && ko >= 66 && S.phase === 'lauf' && !S.regime, knopf: 'Die Macht ergreifen', nein: !k ? 'Erst ins Kanzleramt' : 'Erst mehr Kontrolle' }; }
+  if (P.gegen) { const ko = kontrolle(p), vo = vorber(p), c = putschChance(S, p), pi = IDEO[p.ideo?.k]?.gegen === p.plan.k, is = ideoStufe(p); return { P, S: [['Überzeugung in der Partei', pi ? `Ideologie: ${ISTUFE[is]}. Nötig ist Stufe 2` : `Erst die passende Ideologie wählen: ${IDEO[p.plan.k === 'diktatur' ? 'autor' : 'kommun'].name}`, pi && is > 1, pi ? is * 50 : 0], ['Heimlich vorbereiten', `${vo} von 60 Punkten, im Führungskreis`, vo >= 60, vo / .6], ['Kanzleramt', 'Ihr müsst die Regierung führen', k, k ? 100 : 0], ['Kontrolle über den Staat', `${Math.min(100, ko)} von 66 Punkten`, ko >= 66, ko / .66], ['Die Macht ergreifen', c < .35 ? 'Aussicht: schlecht' : c < .58 ? 'Aussicht: offen' : 'Aussicht: gut', false, c * 100]], kann: k && ko >= 66 && vo >= 60 && pi && S.phase === 'lauf' && !S.regime, knopf: 'Die Macht ergreifen', nein: !pi ? 'Erst die passende Ideologie' : vo < 60 ? 'Erst heimlich vorbereiten' : !k ? 'Erst ins Kanzleramt' : 'Erst mehr Kontrolle' }; }
   const st = planStimmen(S, p), g = isGov(S, p.id), br = planLand(S, p), brn = P.q > 400 ? 46 : 35, r = p.plan.r, gw = g || r >= 65;
   return { P, S: [['Rückhalt bei den Menschen', `${Math.round(r)} Punkte, 50 sind nötig`, r >= 50, r * 2], ['Mitregieren', g ? 'Ihr sitzt in der Regierung' : 'Oder so viel Rückhalt, dass niemand an euch vorbeikommt: 65 Punkte', gw, gw ? 100 : r / .65], [P.q > 400 ? 'Zwei Drittel überzeugen' : 'Mehrheit überzeugen', `${st} von ${P.q} Stimmen, Bundesrat ${br} von ${brn}`, st >= P.q && br >= brn, st / P.q * 100]], kann: r >= 50 && gw && !li && !zeit && S.phase === 'lauf' && !S.regime, li, knopf: 'Zur Abstimmung stellen', nein: li ? S.abst ? 'Bald ist Volksabstimmung' : 'Liegt im Bundestag' : zeit ? 'So kurz vor der Wahl nicht' : r < 50 ? 'Erst mehr Rückhalt' : 'Erst in die Regierung' };
 }
@@ -101,17 +99,19 @@ export function erreicht(S, p) {
 }
 
 // ---------- Systemwechsel gegen das Grundgesetz ----------
-export const putschChance = (S, p) => clamp(.3 + (kontrolle(p) - 66) / 75 + (p.poll - 26) / 110 - S.druck / 230 + (p.einig - 60) / 260 + ((p.fans || 0) - 8) / 130, .06, .85);
-export function umbau(S, p, s) { // Eine Säule des Rechtsstaats unter Kontrolle bringen
-  const h = H(S), z = p.kon ??= {}, stopp = !z.gerichte && rnd(S) < .34; exPlus(S, p, 15, `Angriff auf: ${SAEULEN[s].name}`); h.druck(stopp ? 4 : 9); geste(S, p.id, -7, { r: h.r, w: 'extrem', halt: .4 }); polar(S, p.id, 3); for (const q of S.parties) if (q !== p) addRel(S, p.id, q.id, -10);
+export const putschChance = (S, p) => clamp(-.02 + vorber(p) * .0048 + (kontrolle(p) - 66) / 95 + (p.poll - 26) / 110 - S.druck / 230 + (p.einig - 60) / 260 + ((p.fans || 0) - 8) / 130, .06, .85);
+export function umbau(S, p, s, leise) { // Eine Säule des Rechtsstaats unter Kontrolle bringen. Leise dauert länger und hinterlässt Spuren, dafür merken es erst einmal nur wenige
+  const h = H(S), z = p.kon ??= {}, stopp = !z.gerichte && rnd(S) < (leise ? .22 : .38) - vorber(p) * .0012; if (leise) { exPlus(S, p, 5, `Angriff auf: ${SAEULEN[s].name}`); h.druck(2); if (p.kreis) p.kreis.spur = r1(clamp(p.kreis.spur + 13)); if (stopp) { post(S, p, 'Ein Gericht hat es gemerkt', 'recht', { text: 'Der stille Umbau ist gescheitert. Noch weiß die Öffentlichkeit wenig davon.' }); return; } z[s] = (z[s] || 0) + 1; post(S, p, `Still übernommen: ${SAEULEN[s].name}`, 'regime', { text: `${kontrolle(p)} von 66 Punkten. Es stand nur eine kleine Meldung in der Zeitung.` }); if (rnd(S) < .3) meld(S, 'staat', `Neue Leute auf wichtigen Posten: ${SAEULEN[s].name}`, p.id); return; }
+  exPlus(S, p, 15, `Angriff auf: ${SAEULEN[s].name}`); h.druck(stopp ? 4 : 9); geste(S, p.id, -7, { r: h.r, w: 'extrem', halt: .4 }); polar(S, p.id, 3); for (const q of S.parties) if (q !== p) addRel(S, p.id, q.id, -10);
   if (stopp) { meld(S, 'vs', `Bundesverfassungsgericht stoppt ${p.short}: Eingriff bei „${SAEULEN[s].name}“ verboten`, p.id); post(S, p, 'Vom Gericht gestoppt', 'recht', { text: 'Das Bundesverfassungsgericht erklärt den Eingriff für verfassungswidrig.' }); } else { z[s] = (z[s] || 0) + 1; meld(S, 'vs', `${p.short} greift nach der Kontrolle: ${SAEULEN[s].name}`, p.id); post(S, p, `Kontrolle ausgebaut: ${SAEULEN[s].name}`, 'regime', { text: `${kontrolle(p)} von 66 Punkten. Der Widerstand wächst.` }); }
   for (const id of [...S.gov.partner]) { const q = party(S, id); if (q.human && !q.bot) { ereignis(S, q, { id: 'pa' + S.woche + id, art: 'bruchk', q: p.id, titel: `${p.short} höhlt den Rechtsstaat aus`, text: 'Ihr regiert mit. Macht ihr das weiter mit?', frist: 1, opts: [{ k: 'raus', label: 'Die Regierung verlassen' }, { k: 'mahnen', label: 'Öffentlich warnen' }, { k: 'mit', label: 'Weiter mitmachen', hin: 'Fällt auch auf euch zurück' }], ki: { raus: 1, mahnen: 0, mit: -2 } }, true); } else if (rnd(S) < .3 + .16 * (kontrolle(p) / 22)) austrittKI(S, q); }
 }
 function austrittKI(S, q) { S.gov.partner = S.gov.partner.filter(x => x !== q.id); addRel(S, q.id, S.gov.kanzler, -30); for (const k in S.gov.min) if (S.gov.min[k] === q.id) S.gov.min[k] = S.gov.kanzler; const s = govIds(S).reduce((a, id) => a + party(S, id).seats, 0); if (s < MEHRHEIT && !S.gov.minderheit) { S.gov.minderheit = true; H(S).druck(14); } geste(S, q.id, 5, { r: H(S).r, w: 'recht' }); meld(S, 'austritt', `${q.short} verlässt aus Protest die Regierung`, q.id); }
-function machtergreifung(S, p) {
-  const h = H(S), ok = rnd(S) < putschChance(S, p), P = PLAENE[p.plan.k];
+export function ergreifen(S, p, d) { if (S.gov?.kanzler !== p.id || S.regime) return; if (!p.plan || !PLAENE[p.plan.k].gegen) p.plan = { k: IDEO[p.ideo?.k]?.gegen || 'diktatur', w: S.woche, r: 0 }; machtergreifung(S, p, d); }
+function machtergreifung(S, p, extra = 0) {
+  const h = H(S), ok = rnd(S) < putschChance(S, p) + extra, P = PLAENE[p.plan.k];
   if (!ok) { p.umst = S.woche; p.ex = 100; p.vs = 3; p.vss = S.woche; meld(S, 'regime', `Umsturz gescheitert: ${p.short} wollte die Demokratie abschaffen`, p.id); for (const q of S.parties) if (q !== p) q.points += 8; verbot(S, p, 'Nach dem Umsturzversuch verboten'); return; }
-  S.regime = { k: p.plan.k, von: p.id, seit: S.woche }; S.system = { k: p.plan.k, von: p.id, w: S.woche }; S.gov = { kanzler: p.id, partner: [], min: Object.fromEntries(IK.map(m => [m, p.id])), minderheit: false, seit: S.woche }; S.neuwahl = false; S.bills = []; S.abst = null; S.druck = r1(clamp(26 + (p.gegner || 10) * .5, 26, 52)); for (const t in P.ziel) S.policy[t] = P.ziel[t]; h.land(P.eff); p.points += P.lohn; p.stats.plan = (p.stats.plan || 0) + 1; p.vs = 0; p.vsw = 0;
+  S.regime = { k: p.plan.k, von: p.id, seit: S.woche }; regimeNeu(S); S.regime.treue = Math.round(clamp(42 + vorber(p) * .25 + kontrolle(p) * .1)); if (p.kreis) { p.kreis.spur = 0; p.kreis.leck = 0; p.kreis.maul = null; } if (p.ideo?.alt) delete p.ideo.alt; S.system = { k: p.plan.k, von: p.id, w: S.woche }; S.gov = { kanzler: p.id, partner: [], min: Object.fromEntries(IK.map(m => [m, p.id])), minderheit: false, seit: S.woche }; S.neuwahl = false; S.bills = []; S.abst = null; S.druck = r1(clamp(26 + (p.gegner || 10) * .5, 26, 52)); for (const t in P.ziel) S.policy[t] = P.ziel[t]; h.land(P.eff); p.points += P.lohn; p.stats.plan = (p.stats.plan || 0) + 1; p.vs = 0; p.vsw = 0;
   for (const q of S.parties) { q.proj = q.proj.filter(v => !['misstrauen', 'ausschuss', 'anfrage', 'stunde', 'entwurf', 'brinit', 'kandidat', 'vertrauen', 'umbau', 'klage', 'werbe'].includes(v.k)); if (q !== p) { addRel(S, p.id, q.id, -60); if (q.plan) q.plan.r = r1(q.plan.r * .7); post(S, q, 'Die Demokratie ist abgeschafft', 'regime', { text: `${p.short} regiert allein. Organisiert den Widerstand: Bei 100 fällt das Regime.` }); } }
   p.plan = null; meld(S, 'regime', P === PLAENE.kommunismus ? `Umsturz: ${p.short} verstaatlicht alles und regiert allein` : `Umsturz: ${p.short} schaltet Bundestag und Gerichte aus`, p.id); post(S, p, 'Ihr habt die Macht ergriffen', 'regime', { text: `+${P.lohn} Einfluss. Die Zeitungen sind still, viele gehen ins Ausland. Bei 100 Widerstand fallt ihr.` });
 }
@@ -120,7 +120,7 @@ export function regimeWoche(S) {
   if (S.druck >= 100) sturz(S);
 }
 export function sturz(S) {
-  const p = party(S, S.regime.von), w = S.woche - S.regime.seit; S.regime = null; S.system = { k: 'republik', w: S.woche }; for (const q of S.parties) if (q !== p) { q.points += 10; post(S, q, 'Das Regime ist gestürzt', 'wahl', { text: '+10 Einfluss. In acht Wochen gibt es wieder freie Wahlen.' }); } meld(S, 'regime', `Nach ${w} Wochen: Das Regime von ${p.short} ist gestürzt`, p.id);
+  const p = party(S, S.regime.von), w = S.woche - S.regime.seit; S.regime = null; S.system = { k: 'republik', w: S.woche }; for (const q of S.parties) { delete q.haft; delete q.verb; } for (const l of LK) delete S.states[l].statt; p.kreis = null; p.ideo = { k: naheIdeo(p), t: 12, w: S.woche }; for (const q of S.parties) if (q !== p) { q.points += 10; post(S, q, 'Das Regime ist gestürzt', 'wahl', { text: '+10 Einfluss. In acht Wochen gibt es wieder freie Wahlen.' }); } meld(S, 'regime', `Nach ${w} Wochen: Das Regime von ${p.short} ist gestürzt`, p.id);
   const drin = S.parties.filter(q => q !== p && q.poll >= 3), s = sainteLague(Object.fromEntries((drin.length ? drin : S.parties.filter(q => q !== p)).map(q => [q.id, q.poll])), SITZE); for (const q of S.parties) q.seats = s[q.id] || 0; S.gov = { ...S.gov, kanzler: p.id }; verbot(S, p, 'Verboten nach dem Sturz des Regimes'); if (S.gov?.kanzler === p.id) uebergang(S, p);
 }
 export function systemWoche(S) { // Ein neues System bleibt spürbar, solange es gilt

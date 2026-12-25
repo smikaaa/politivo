@@ -2,6 +2,7 @@
 import * as E from './engine.js';
 import { REAL, LAENGEN, STUFEN, SZENEN, TOPIC_KEYS } from './data.js';
 import { HostNet, BUILD, native } from './net.js';
+import { VORHABEN } from './vorhaben.js';
 import { laden, sichern } from './speicher.js';
 export { laden, sichern };
 
@@ -17,7 +18,7 @@ export class Host {
     this.tick = setInterval(() => this.uhr(), 200);
   }
   static neu(settings, name, code, solo) {
-    const g = settings || {}, S = E.createLobby({ ...(LAENGEN[g.laenge] ? { laenge: g.laenge } : {}), ...(STUFEN[g.stufe] ? { stufe: g.stufe } : {}), ...(['klein', 'gleich'].includes(g.start) ? { start: g.start } : {}), zahl: E.clamp(+g.zahl || 7, 3, 10), szenario: SZENEN[g.szenario] ? g.szenario : null }, code); // gespeicherte Einstellungen können von einer älteren Version sein
+    const g = settings || {}, S = E.createLobby({ ...(LAENGEN[g.laenge] ? { laenge: g.laenge } : {}), ...(STUFEN[g.stufe] ? { stufe: g.stufe } : {}), ...(['echt', 'klein', 'gleich'].includes(g.start) ? { start: g.start } : {}), zahl: E.clamp(+g.zahl || 7, 3, 10), szenario: SZENEN[g.szenario] ? g.szenario : null }, code); // gespeicherte Einstellungen können von einer älteren Version sein
     S.players.push({ id: 'p1', name: txt(name, 16) || (solo ? 'Du' : 'Spieler 1'), host: true, on: true, ready: false, choice: null });
     return S;
   }
@@ -73,6 +74,9 @@ export class Host {
       case 'aendern': if (!E.aendern(S, pid, m.id, m.x || {})) return this.verteile(); break;
       case 'plan': if (!E.planWahl(S, pid, m.k ? String(m.k) : null)) return this.verteile(); break;
       case 'schritt': if (!E.planSchritt(S, pid)) return this.verteile(); break;
+      case 'lernen': if (!E.lernen(S, pid, String(m.k))) return this.verteile(); break;
+      case 'ideo': if (!E.ideoWahl(S, pid, String(m.k), !!m.geheim)) return this.verteile(); break;
+      case 'befehl': if (!E.befehl(S, pid, String(m.k), m.x || {})) return this.verteile(); break;
       case 'stab': E.setStab(S, pid, m.k, +m.n); break;
       case 'ev': if (!E.antwort(S, pid, m.id, m.a || {})) return this.verteile(); break;
       case 'stimme': E.stimme_(S, pid, m.id, m.v); break;
@@ -106,7 +110,7 @@ export class Host {
   }
   einst(s) {
     const x = this.S.settings, ok = (v, l, d) => l.includes(v) ? v : d;
-    this.S.settings = { laenge: ok(s.laenge, Object.keys(LAENGEN), x.laenge), stufe: ok(s.stufe, Object.keys(STUFEN), x.stufe), start: ok(s.start, ['klein', 'gleich'], x.start), zahl: E.clamp(+s.zahl || x.zahl, 3, 10), szenario: SZENEN[s.szenario] ? s.szenario : null };
+    this.S.settings = { laenge: ok(s.laenge, Object.keys(LAENGEN), x.laenge), stufe: ok(s.stufe, Object.keys(STUFEN), x.stufe), start: ok(s.start, ['echt', 'klein', 'gleich'], x.start), zahl: E.clamp(+s.zahl || x.zahl, 3, 10), szenario: SZENEN[s.szenario] ? s.szenario : null };
   }
   // Nach jeder Änderung: speichern und verteilen
   commit() {
@@ -124,8 +128,8 @@ export function sicht(S, pid) {
   if (S.trend) V.trend = Object.fromEntries(Object.entries(S.trend).map(([t, x]) => [t, Math.round(x * 10) / 10]));
   if (S.parties && S.phase !== 'ende') {
     const me = E.party(S, pid);
-    V.parties = S.parties.map(p => { const { _aus, grund, groll, leichen, frech, nul, promi, skandal, bil, rwar, ...q } = p; if (p.id === pid) return q; delete q.bilanz; delete q.dauer; delete q.rate; delete q.tipps; q.koepfe = (p.koepfe || []).map(({ treu, ...k }) => ({ ...k, laune: E.launeVon({ treu }) })); Object.assign(q, { ex: 0, hitze: 0, exg: undefined, tricks: [], fans: 0, gegner: 0, vs: p.vs === 1 ? 0 : p.vs, vsw: 0, plan: p.plan && !E.PLAENE[p.plan.k].gegen ? p.plan : null }); const s = me && ((me.sieht[p.id] || 0) >= S.woche || me.stab.analyse >= 3) && S.woche; return { ...q, money: s ? p.money : null, proj: s ? p.proj.map(v => ({ id: v.id, k: v.k, x: { l: v.x.l, t: v.x.t, q: v.x.q }, w: v.w, rest: v.rest })) : [], belegt: p.proj.length, stab: null, mat: {}, sieht: {}, ereignis: [], post: [], daten: null, ziel: null, spot: null, prep: 0, kraft: null, einig: Math.round(p.einig / 10) * 10, schulung: 0, sperre: {}, wort: undefined, reden: undefined, nahg: undefined, ideen: undefined, wand: undefined, nein: undefined, raus: undefined, skandal: S.woche - (skandal || -99) < 9 ? skandal : undefined, durchblick: !!s }; });
-    V.deals = S.deals?.filter(d => d.von === pid || d.an === pid); V.zusagen = S.zusagen?.filter(d => d.p === pid || d.fuer === pid);
+    V.parties = S.parties.map(p => { const { _aus, grund, groll, leichen, frech, nul, promi, skandal, bil, rwar, ...q } = p; if (p.id === pid) return q; delete q.bilanz; delete q.dauer; delete q.rate; delete q.tipps; for (const k of ['erf', 'fk', 'kreis', 'stu', 'wende', 'strat', 'notf', 'pschule', 'ideow', 'basis', 'ptv', 'ptr', 'regw', 'leit']) delete q[k]; q.ideo = p.ideo ? { k: p.ideo.alt || p.ideo.k, t: p.ideo.alt ? 20 : p.ideo.t } : null; q.koepfe = (p.koepfe || []).map(({ treu, ...k }) => ({ ...k, laune: E.launeVon({ treu }) })); Object.assign(q, { ex: 0, hitze: 0, exg: undefined, kon: undefined, tricks: [], fans: 0, gegner: 0, vs: p.vs === 1 ? 0 : p.vs, vsw: 0, plan: p.plan && !E.PLAENE[p.plan.k].gegen ? p.plan : null }); const s = me && ((me.sieht[p.id] || 0) >= S.woche || me.stab.analyse >= 3 || E.fk(me, 'recherche') >= 3) && S.woche; return { ...q, money: s ? p.money : null, proj: s ? p.proj.filter(v => !VORHABEN[v.k]?.intern && v.x.weg !== 'intern').map(v => ({ id: v.id, k: v.k, x: { l: v.x.l, t: v.x.t, q: v.x.q }, w: v.w, rest: v.rest })) : [], belegt: p.proj.length, stab: null, mat: {}, sieht: {}, ereignis: [], post: [], daten: null, ziel: null, spot: null, prep: 0, kraft: null, einig: Math.round(p.einig / 10) * 10, schulung: 0, sperre: {}, wort: undefined, reden: undefined, nahg: undefined, ideen: undefined, wand: undefined, nein: undefined, raus: undefined, skandal: S.woche - (skandal || -99) < 9 ? skandal : undefined, durchblick: !!s }; });
+    if (S.regime && S.regime.von !== pid) V.regime = { k: S.regime.k, von: S.regime.von, seit: S.regime.seit, isol: S.regime.isol }; V.deals = S.deals?.filter(d => d.von === pid || d.an === pid); V.zusagen = S.zusagen?.filter(d => d.p === pid || d.fuer === pid);
   } else if (S.parties) V.parties = S.parties.map(({ _aus, grund, groll, leichen, frech, nul, promi, ideen, ...q }) => q);
   return JSON.parse(JSON.stringify(V));
 }

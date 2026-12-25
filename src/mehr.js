@@ -6,6 +6,7 @@ import { VORHABEN } from './vorhaben.js';
 import { wirke, geste, umwerben, menschen, vorwurf } from './volk.js';
 import { clamp, party, isGov, rel, addRel, meld, post, rnd, H, austritt, kredit, starte, darf, kosten, plaetze, sichtbar, probe } from './engine.js';
 import { vertr, schieb } from './welt.js';
+import { m7Sicht, m7Darf, m7Botschaft, m7Schaetz, m7Umsetzen, fk } from './macht.js';
 
 const r1 = x => Math.round(x * 10) / 10, zahl = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ h >>> 13) >>> 0; };
 export const mensch = p => !!p.human && !p.bot;
@@ -19,7 +20,7 @@ export const ortBonus = (S, l, t) => l && l !== '*' && t && landThema(S, l) === 
 export const launeStart = (S, a, k) => clamp(Math.round(64 + rel(S, a.id, k.id) * .12), 48, 82);
 export function koalWoche(S) {
   const g = S.gov; if (!g || S.regime || S.neuwahl || !g.partner.length) return; const k = party(S, g.kanzler), L = g.laune ??= {};
-  for (const id of [...g.partner]) { const p = party(S, id); L[id] ??= launeStart(S, p, k); const ziel = clamp(64 + rel(S, id, k.id) * .14 - S.druck * .18 + clamp((p.poll - p.pct) * 1.3, -9, 7) - (k.glaub < 40 ? (40 - k.glaub) * .5 : 0), 30, 84); L[id] = r1(clamp(L[id] + (ziel - L[id]) * .07 + (rnd(S) - .5) * 2));
+  for (const id of [...g.partner]) { const p = party(S, id); L[id] ??= launeStart(S, p, k); const ziel = clamp(64 + rel(S, id, k.id) * .14 - S.druck * .18 + clamp((p.poll - p.pct) * 1.3, -9, 7) - (k.glaub < 40 ? (40 - k.glaub) * .5 : 0) + (fk(k, 'verh') >= 3 || fk(p, 'verh') >= 3 ? 9 : 0), 30, 88); L[id] = r1(clamp(L[id] + (ziel - L[id]) * .07 + (rnd(S) - .5) * 2));
     if (mensch(p)) continue; if (L[id] < 20) { (g.knick ??= {})[id] = (g.knick[id] || 0) + 1; if (g.knick[id] >= 2 && S.restW > 4) { delete L[id]; delete g.knick[id]; meld(S, 'bruch', `Es reicht: ${p.short} hat genug von der Koalition mit ${k.short}`, id, { q: k.id }); austritt(S, id); } } else if (g.knick?.[id]) g.knick[id] = 0; }
 }
 export function launeRunter(S, id, d) { const g = S.gov; if (!g || !g.partner.includes(id)) return 0; const L = g.laune ??= {}; L[id] ??= launeStart(S, party(S, id), party(S, g.kanzler)); L[id] = r1(clamp(L[id] - d)); return L[id]; }
@@ -43,15 +44,18 @@ export function dauerSetzen(S, pid, m) { const p = party(S, pid); if (!p) return
 
 // ---------- Neue Vorhaben ----------
 export function mehrSicht(S, p, k) {
+  if (VORHABEN[k].m7) return m7Sicht(S, p, k);
   switch (k) { case 'keil': return !!S.gov && !S.regime && !S.neuwahl && !isGov(S, p.id) && S.gov.partner.length > 0; case 'darlehen': return p.money < 150 && !p.rate; case 'sparen': return p.money < 0; case 'entschuld': return p.glaub < 47 || p.poll < p.pct - 1.5; case 'schatten': return !isGov(S, p.id) && !S.regime && S.restW <= 26; case 'hundert': return !S.regime && S.restW <= 12; case 'buergerrat': return !S.regime; } return null;
 }
-export function mehrDarf(S, p, k, x) { if (k === 'keil' && x.q && !S.gov?.partner.includes(x.q)) return 'Regiert gerade nicht mit'; return null; }
+export function mehrDarf(S, p, k, x) { if (VORHABEN[k].m7) return m7Darf(S, p, k, x); if (k === 'keil' && x.q && !S.gov?.partner.includes(x.q)) return 'Regiert gerade nicht mit'; return null; }
 export function mehrBotschaft(S, p, k, x, B, dig, m) {
+  if (VORHABEN[k].m7) return m7Botschaft(S, p, k, x, B, m);
   switch (k) { case 'brief': return [B({ kanal: null, g: x.g, reich: .4, art: { naehe: .5, fakten: .6 }, halt: .5 }, 1.5)]; case 'frage': return [B({ kanal: 'so', reich: .3 * Math.min(1.5, dig), art: { naehe: .9, fakten: .5 }, halt: .35 }, 1.3)];
     case 'hundert': return p.focus.map(t => B({ kanal: 'tv', t, reich: .42 * m + .1, art: { fakten: 1, versprechen: .3 }, halt: .35 }, .95)); case 'tour': return nachbarn(x.l).map((l, i) => B({ l, kanal: null, reich: i ? .4 : .62, art: { naehe: .8, fakten: .3 }, halt: .5 }, i ? 1.1 : 1.6)); } return null;
 }
 const nachbarn = l => { const a = LAENDER[l]; return [l, ...LK.filter(b => b !== l).sort((b, c) => Math.hypot(LAENDER[b].x - a.x, LAENDER[b].y - a.y) - Math.hypot(LAENDER[c].x - a.x, LAENDER[c].y - a.y)).slice(0, 2)]; };
 export function mehrSchaetz(S, p, k, x) {
+  if (VORHABEN[k].m7) return m7Schaetz(S, p, k, x);
   const q = x.q && party(S, x.q);
   switch (k) {
     case 'keil': { if (!q || !x.t || !S.gov) return null; const d = streitpunkt(S, q.id, x.t), n = party(S, S.gov.kanzler); return ['brandmauer', d < 1 ? `Bei ${TOPICS[x.t].name} sind sich ${q.short} und ${n.short} einig. Das verpufft` : d < 2 ? 'Kleine Unterschiede. Das tut kaum weh' : d < 3.5 ? `Hier denken ${q.short} und ${n.short} verschieden. Das sitzt` : `Hier trennen ${q.short} und ${n.short} Welten. Das tut richtig weh`, d < 1 ? -1 : d < 2 ? 0 : 1]; }
@@ -62,6 +66,7 @@ export function mehrSchaetz(S, p, k, x) {
   } return null;
 }
 export function mehrUmsetzen(S, p, V, { sag, fertig, thema, h }) { // letzte Woche eines Vorhabens
+  if (VORHABEN[V.k].m7) return m7Umsetzen(S, p, V, { sag, fertig, thema, h });
   const { k, x } = V, r = h.r, q = x.q && party(S, x.q), g = (w, o) => geste(S, p.id, w, { r, ...o }), nm = VORHABEN[k].name;
   switch (k) {
     case 'keil': { if (!S.gov || !S.gov.partner.includes(q.id)) { fertig(nm, null, { text: 'Hat sich erledigt.' }); return true; } const n = party(S, S.gov.kanzler), d = keilKraft(S, p, q.id, x.t), v = launeRunter(S, q.id, d); addRel(S, q.id, n.id, -d * .5); addRel(S, p.id, n.id, -5); thema(x.t, 2.5); h.druck(Math.max(0, d * .22)); if (d > 6) meld(S, 'kritik', `Streit in der Regierung: ${q.short} und ${n.short} sind sich bei ${TOPICS[x.t].name} uneinig`, p.id, { q: q.id }); const E = d > 6 ? wirke(S, { p: p.id, t: x.t, kanal: 'tv', reich: .25, art: { fakten: .6, angriff: .3 }, q: n.id }, false, r) : g(-1.5, { w: 'show' }); fertig(d > 6 ? 'Der Keil sitzt' : 'Verpufft', E, { text: d > 6 ? `${q.short}: ${launeText(v)}` : `${q.short} und ${n.short} lachen darüber.` }); return true; }
