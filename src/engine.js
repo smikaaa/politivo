@@ -2,7 +2,7 @@
 import { TOPICS, TOPIC_KEYS as TK, GROUPS, GROUP_KEYS as GK, IND_KEYS as IK, REAL, PROFIL, STAB, AMT, ZEIGER, LAWS, BR_THEMEN, LAENGEN, STUFEN, SZENEN, SITZE } from './data.js';
 import { LAENDER, LAND_KEYS as LK, EW_SUMME } from './karte.js';
 import { VORHABEN } from './vorhaben.js';
-import { KAND, SAEULEN, PLAENE, kandidaten, mpNeu, mpWoche, vsWoche, stufe, exPlus, planLaune, planStand, planStimmen, planSchub, planMuehe, planSchritt, planWoche, volksabstimmung, erreicht, umbau, regimeWoche, systemWoche, kontrolle, feind, ergreifen } from './staat.js';
+import { KAND, SAEULEN, PLAENE, kandidaten, mpNeu, mpWoche, vsWoche, stufe, exPlus, planLaune, planStand, planStimmen, planSchub, planMuehe, planSchritt, planWoche, volksabstimmung, erreicht, umbau, regimeWoche, systemWoche, kontrolle, feind } from './staat.js';
 export { KAND, SAEULEN, PLAENE, VS, richtung, kandidaten, planStand, planWahl, planSchritt, planLaune, kontrolle, systemText, planZiel } from './staat.js';
 import { neuesGedaechtnis, menschen, umfrage, wirke, vorwurf, geste, polar, alltag, stimme, gruppenbild, umwerben, lieblinge, wanderung, seiteVon, offenAnteil, ausschluss, N as LEUTE } from './volk.js';
 import { weltNeu, geist, vertr, geistWoche, trendWoche, schieb, weltWoche, weltEreignis, weltSicht, weltDarf, weltFelder, weltBotschaft, weltSchaetz, weltUmsetzen, weltKi, setzeEindruck, berater, launeVon, absage, absagen } from './welt.js';
@@ -350,6 +350,7 @@ export function woche(S) {
   for (const p of S.parties) for (const e of [...p.ereignis]) if (S.woche > e.bis) { p.ereignis = p.ereignis.filter(x => x !== e); if (p.human && !p.bot) { const { E, titel } = antworte(S, p, e, { k: e.opts.some(o => o.k === 'still') ? 'still' : 'nix' }, h); post(S, p, 'Keine Antwort von euch', 'uhr', { zu: e.titel, E: eindruck(S, E, e.t) }); } }
   machtWoche(S); if (S.phase !== 'lauf') return; heimatW(S); geistWoche(S); trendWoche(S); abstimmen(S); volksabstimmung(S); mpWoche(S); systemWoche(S); if (S.phase !== 'lauf') return;
   for (const p of S.parties) if (!p.human || p.bot) { const zug = STUFEN[S.settings.stufe].zug; for (let i = 0; i < Math.floor(zug) + (rnd(S) < zug % 1 ? 1 : 0); i++) aiZug(S, p); if (p.plan && !PLAENE[p.plan.k].gegen) { const st = planStand(S, p); if (st?.kann && st.S[2][2]) planSchritt(S, p.id); } } else if (rnd(S) < .05) kiAngebot(S, p); S.deals = S.deals.filter(d => S.woche - d.w < 3 || d.st !== 'offen' && S.woche - d.w < 8); for (const d of S.deals) if (d.st === 'offen' && S.woche - d.w >= 2) d.st = 'nein';
+  schubWoche(S);
   zaehlen(S, .75);
   for (const l of LK) { const st = S.states[l], n = fuehrt(S, l), v = st.vorn ??= n; if (n !== v && st.sup[n] - (st.sup[v] || 0) > 1.5) { st.vorn = n; meld(S, 'wechsel', `${party(S, n).short} liegt in Umfragen jetzt in ${LAENDER[l].name} vorn`, n, { l }); } } // erst bei klarem Vorsprung, nicht bei jedem Zehntel
   landWoche(S);
@@ -584,22 +585,21 @@ export function schaetzung(S, p, k, x) { // Was ein Vorhaben ohne öffentliche B
 }
 
 // ---------- Werkstatt: privates Testmenü ----------
-const nachZiel = (S, i, nur, n, wert) => { // Meinungen so weit verschieben, bis die Umfrage den gewünschten Wert zeigt
-  const D = S.dyn, P = D.P, M = menschen(S), ziel = clamp(wert(umfrage(S)) + n, .5, 95), schritt = d => { for (let m = 0; m < M.length; m++) { if (nur && M[m].l !== nur) continue; const o = m * P + i; D.lang[o] = r1(clamp(D.lang[o] + d, -100, 100)); if (d > 0) D.kennt[o] = r1(Math.max(D.kennt[o], Math.min(99, D.kennt[o] + d))); } };
-  let v = wert(umfrage(S)), d = v < ziel ? 8 : -8; for (let z = 0; z < 60 && Math.abs(v - ziel) > .15 && Math.abs(d) > .1; z++) { schritt(d); const w = wert(umfrage(S)); if ((w - ziel) * d > 0) d = -d / 2; v = w; }
+const nachZiel = (S, i, nur, n, wert, ab) => { // Meinungen so weit verschieben, bis die Umfrage den gewünschten Wert zeigt
+  const D = S.dyn, P = D.P, M = menschen(S), ziel = clamp((ab ?? wert(umfrage(S))) + n, .5, 95), schritt = d => { for (let m = 0; m < M.length; m++) { if (nur && M[m].l !== nur) continue; const o = m * P + i; D.lang[o] = r1(clamp(D.lang[o] + d, -100, 100)); if (d > 0) D.kennt[o] = r1(Math.max(D.kennt[o], Math.min(99, D.kennt[o] + d * .4))); } };
+  let v = wert(umfrage(S)), d = (v < ziel ? 1 : -1) * Math.min(8, .8 + Math.abs(n)); for (let z = 0; z < 80 && Math.abs(v - ziel) > .06 && Math.abs(d) >= .05; z++) { schritt(d); const w = wert(umfrage(S)); if ((w - ziel) * d > 0) d = -d / 2; v = w; }
 };
-export function werkstatt(S, pid, k, n = 0, x = {}) {
-  const p = party(S, pid); if (!p || S.phase !== 'lauf' || !S.dyn || !Number.isFinite(n)) return false; const i = S.parties.indexOf(p), st = x.l && S.states[x.l], gegen = () => { if (!PLAENE[p.plan?.k]?.gegen) p.plan = { k: 'diktatur', w: S.woche, r: 0 }; };
+const SCHUB = 1.8, schubWoche = S => { for (const p of S.parties) if (p.schub && p.poll < 60) nachZiel(S, S.parties.indexOf(p), null, p.schub * SCHUB, u => u.bund[p.id]); }; // jede Woche ein kleines Stück
+export function werkstatt(S, pid, k, n = 0, x = {}) { // Alles in kleinen Schritten
+  const p = party(S, pid); if (!p || S.phase !== 'lauf' || !S.dyn || !Number.isFinite(n)) return false; const i = S.parties.indexOf(p), st = x.l && S.states[x.l], g = PLAENE[p.plan?.k]?.gegen, naechste = (o, K, max) => { const z = [...K].sort((a, b) => (o[a] || 0) - (o[b] || 0))[0]; if ((o[z] || 0) < max) o[z] = (o[z] || 0) + 1; };
   const W = {
-    geld: () => { p.money = Math.round(p.money + clamp(n, -50000, 50000)); }, erf: () => { p.erf = clamp((p.erf || 0) + n, 0, 500); },
-    stimmen: () => nachZiel(S, i, null, n, u => u.bund[pid]), land: () => st && nachZiel(S, i, x.l, n, u => u.land[x.l][pid]),
-    landreg: () => { if (!st) return; const rest = [st.holder, ...(st.koal || [])].filter(id => id && id !== pid && !mensch(party(S, id))).slice(0, 2); einsetzen(S, x.l, [pid, ...rest], false); st.mp.pop = 62; },
-    rueckhalt: () => { if (p.plan) p.plan.r = 100; }, ideo: () => { gegen(); const z = p.plan.k === 'diktatur' ? 'autor' : 'kommun'; p.ideo = { k: z, t: 100, w: S.woche }; }, vorber: () => { p.kreis ??= { L: [], spur: 0, vor: {}, leck: 0, leckw: 0 }; for (const v of Object.keys(VORB)) p.kreis.vor[v] = 3; }, kontrolle: () => { p.kon ??= {}; for (const s of Object.keys(SAEULEN)) p.kon[s] = Math.max(1, p.kon[s] || 0); },
-    ruhig: () => { p.ex = 0; p.hitze = 0; p.vs = 0; p.vsw = 0; if (p.kreis) { p.kreis.spur = 0; p.kreis.leck = 0; p.kreis.maul = null; } },
-    kanzler: () => { if (S.regime || S.gov?.kanzler === pid) return; const Q = S.parties.filter(q => q !== p && !mensch(q) && q.seats).sort((a, b) => b.seats - a.seats), mit = []; let s = p.seats || 0; for (const q of Q) if (s < 316) { mit.push(q.id); s += q.seats; } setGov(S, pid, mit, Object.fromEntries(IK.map((m, j) => [m, [pid, ...mit][j % (mit.length + 1)]])), {}, s < 316); S.druck = 5; meld(S, 'staat', `Neue Regierung: ${p.short} stellt das Kanzleramt`, pid); },
-    macht: () => { if (S.regime) return; W.kanzler(); W.ideo(); W.vorber(); W.kontrolle(); W.ruhig(); ergreifen(S, p, 2); },
-    halten: () => { if (S.regime?.von !== pid) return; S.druck = 0; S.regime.treue = 100; },
+    geld: () => { p.money = Math.round(p.money + clamp(n, -5000, 5000)); }, erf: () => { p.erf = clamp((p.erf || 0) + n, 0, 500); }, schub: () => { p.schub = clamp(n, 0, 2); },
+    stimmen: () => nachZiel(S, i, null, n, u => u.bund[pid], p.poll), land: () => st && nachZiel(S, i, x.l, n, u => u.land[x.l][pid], st.sup[pid]), frueher: () => { if (st && !S.regime && st.lt > 2) st.lt--; },
+    rueckhalt: () => { if (p.plan && !g) p.plan.r = r1(clamp(p.plan.r + n)); },
+    ideo: () => { if (!g) return; const z = p.plan.k === 'diktatur' ? 'autor' : 'kommun'; if (p.ideo?.k !== z) p.ideo = { k: z, t: 0, w: S.woche }; p.ideo.t = r1(clamp(p.ideo.t + n)); }, vorber: () => { if (!g) return; p.kreis ??= { L: [], spur: 0, vor: {}, leck: 0, leckw: 0 }; naechste(p.kreis.vor, Object.keys(VORB), 3); }, kontrolle: () => { if (g) naechste(p.kon ??= {}, Object.keys(SAEULEN), 2); }, glueck: () => { p.glueck = clamp((p.glueck || 0) + n / 100, 0, .6); },
+    ruhig: () => { p.ex = r1(clamp((p.ex || 0) - n)); p.hitze = r1(clamp((p.hitze || 0) - n)); if (p.vs && p.ex < [0, 22, 40, 60][p.vs]) { p.vs--; p.vsw = 0; } if (p.kreis) { p.kreis.spur = r1(clamp(p.kreis.spur - n)); if (p.kreis.spur < 20) p.kreis.leck = Math.max(0, p.kreis.leck - 1); } },
+    druck: () => { S.druck = r1(clamp((S.druck || 0) + n)); }, treue: () => { if (S.regime?.von === pid) S.regime.treue = r1(clamp(S.regime.treue + n)); },
   };
   if (['kraft', 'glaub', 'einig'].includes(k)) p[k] = clamp((p[k] || 0) + n, 0, 100); else if (Object.hasOwn(W, k)) W[k](); else return false;
-  if (S.phase === 'lauf') zaehlen(S, 1); return true;
+  zaehlen(S, 1); return true;
 }

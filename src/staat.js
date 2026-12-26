@@ -99,7 +99,7 @@ export function erreicht(S, p) {
 }
 
 // ---------- Systemwechsel gegen das Grundgesetz ----------
-export const putschChance = (S, p) => clamp(-.02 + vorber(p) * .0048 + (kontrolle(p) - 66) / 95 + (p.poll - 26) / 110 - S.druck / 230 + (p.einig - 60) / 260 + ((p.fans || 0) - 8) / 130, .06, .85);
+export const putschChance = (S, p) => Math.min(.95, (p.glueck || 0) + clamp(-.02 + vorber(p) * .0048 + (kontrolle(p) - 66) / 95 + (p.poll - 26) / 110 - S.druck / 230 + (p.einig - 60) / 260 + ((p.fans || 0) - 8) / 130, .06, .85));
 export function umbau(S, p, s, leise) { // Eine Säule des Rechtsstaats unter Kontrolle bringen. Leise dauert länger und hinterlässt Spuren, dafür merken es erst einmal nur wenige
   const h = H(S), z = p.kon ??= {}, stopp = !z.gerichte && rnd(S) < (leise ? .22 : .38) - vorber(p) * .0012; if (leise) { exPlus(S, p, 5, `Angriff auf: ${SAEULEN[s].name}`); h.druck(2); if (p.kreis) p.kreis.spur = r1(clamp(p.kreis.spur + 13)); if (stopp) { post(S, p, 'Ein Gericht hat es gemerkt', 'recht', { text: 'Der stille Umbau ist gescheitert. Noch weiß die Öffentlichkeit wenig davon.' }); return; } z[s] = (z[s] || 0) + 1; post(S, p, `Still übernommen: ${SAEULEN[s].name}`, 'regime', { text: `${kontrolle(p)} von 66 Punkten. Es stand nur eine kleine Meldung in der Zeitung.` }); if (rnd(S) < .3) meld(S, 'staat', `Neue Leute auf wichtigen Posten: ${SAEULEN[s].name}`, p.id); return; }
   exPlus(S, p, 15, `Angriff auf: ${SAEULEN[s].name}`); h.druck(stopp ? 4 : 9); geste(S, p.id, -7, { r: h.r, w: 'extrem', halt: .4 }); polar(S, p.id, 3); for (const q of S.parties) if (q !== p) addRel(S, p.id, q.id, -10);
