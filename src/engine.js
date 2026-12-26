@@ -582,3 +582,12 @@ export function schaetzung(S, p, k, x) { // Was ein Vorhaben ohne öffentliche B
     case 'dialog': return ['druck', 'Nimmt etwa 10 Punkte Druck von der Regierung', 1]; case 'sofort': return x.m ? [x.m, 'Die Lage bessert sich spürbar', 1] : null; case 'vertrauen': return ['wahl', 'Danach gibt es kein Zurück', 0];
   } return null;
 }
+
+// ---------- Werkstatt: privates Testmenü ----------
+export function werkstatt(S, pid, k, n) {
+  const p = party(S, pid); if (!p || S.phase !== 'lauf' || !S.dyn || !Number.isFinite(n)) return false;
+  if (k === 'geld') p.money = Math.round(p.money + clamp(n, -50000, 50000)); else if (k === 'erf') p.erf = clamp((p.erf || 0) + n, 0, 500); else if (['kraft', 'glaub', 'einig'].includes(k)) p[k] = clamp((p[k] || 0) + n, 0, 100);
+  else if (k === 'stimmen') { const D = S.dyn, P = D.P, i = S.parties.indexOf(p), ziel = clamp(p.poll + n, .5, 90), wert = () => umfrage(S).bund[p.id], schritt = d => { for (let m = i; m < D.lang.length; m += P) { D.lang[m] = r1(clamp(D.lang[m] + d, -100, 100)); if (d > 0) D.kennt[m] = r1(Math.max(D.kennt[m], Math.min(99, D.kennt[m] + d))); } }; let v = wert(), d = v < ziel ? 8 : -8; for (let z = 0; z < 60 && Math.abs(v - ziel) > .15 && Math.abs(d) > .1; z++) { schritt(d); const w = wert(); if ((w - ziel) * d > 0) d = -d / 2; v = w; } }
+  else return false;
+  zaehlen(S, 1); return true;
+}
