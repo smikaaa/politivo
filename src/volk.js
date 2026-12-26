@@ -163,7 +163,7 @@ export function ausschluss(S, p, g, nur2) { const M = menschen(S), A = grenzen(S
 export const grenze = (S, p, i) => { const m = menschen(S)[i], A = grenzen(S, p), w = welche(A, m, i); return w ? { w, li: linie(A, m, i), ...sagtNein(m, w, i + S.woche, p) } : null; };
 // Eine Woche vergeht: Eindrücke verblassen, Menschen reden miteinander, Bindungen wachsen oder lösen sich
 export function alltag(S, r) {
-  const M = menschen(S), D = S.dyn, P = D.P, att = vorbereiten(S), u = new Float64Array(P), ST = S.parties.map(p => p.human && !p.bot ? { k: stufeVon(S, p).halt ?? .6, l: stufeVon(S, p).lang ?? .985, f: 0 } : null);
+  const M = menschen(S), D = S.dyn, P = D.P, att = vorbereiten(S), u = new Float64Array(P), ST = S.parties.map(p => { if (!p.human || p.bot) return null; const s = stufeVon(S, p), frei = Math.max(0, 2 - p.proj.length) / 2, k = s.halt ?? .6, l = s.lang ?? .985; return { k: k + (.9 - k) * frei, l: l + (.998 - l) * frei, f: 0 }; }); // Wer nichts plant, dessen Team hält die Stellung: Eindrücke verblassen dann langsamer
   for (let i = 0; i < N; i++) {
     const m = M[i], j = Math.floor(i / JE_LAND) * JE_LAND + Math.floor(r() * JE_LAND), mj = M[j], f = .05 * mj.i * (mj.g === m.g ? 1.5 : 1);
     for (let p = 0; p < P; p++) { const o = i * P + p, oj = j * P + p, bk = S.parties[p].grund || 12; if (ST[p]) { ST[p].f += D.kurz[o] * (1 - ST[p].k) * m.n; D.kurz[o] = r1(D.kurz[o] * ST[p].k); } else D.kurz[o] = r1(D.kurz[o] * .6); D.lang[o] = r1(D.lang[o] * (ST[p] ? ST[p].l : .985) + (D.lang[oj] - D.lang[o]) * f); D.kennt[o] = r1(D.kennt[o] + (D.kennt[o] > bk ? (bk - D.kennt[o]) * .012 : (bk - D.kennt[o]) * .03)); }
