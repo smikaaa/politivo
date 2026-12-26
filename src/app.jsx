@@ -95,7 +95,7 @@ function App() {
     {V && ses.current.net && st === 'wieder' && <div class="band" role="status">Verbinde neu …</div>}
     {upd > 0 && <button type="button" class="band an" onClick={() => native().neuLaden()}>Update laden</button>}{hinweis && <div class="band" role="status">{hinweis}</div>}
     {blatt === 'chat' && V && <Chat S={V} ich={ich} ab={ab} zu={() => { gesehen({ chat: V.chat.at(-1)?.n || 0 }); setBlatt(null); }} />}
-    {blatt === 'werkstatt' && <Werkstatt {...{ S: V, ich, zu: () => setBlatt(V ? 'menue' : 'info'), geben: host ? (k, n) => { const H = ses.current.host; if (E.werkstatt(H.S, 'p1', k, n)) H.commit(); } : null }} />}
+    {blatt === 'werkstatt' && <Werkstatt {...{ S: V, ich, zu: () => setBlatt(V ? 'menue' : 'info'), geben: host ? (k, n, x) => { const H = ses.current.host; if (E.werkstatt(H.S, 'p1', k, n, x || {})) H.commit(); } : null }} />}
     {blatt === 'menue' && V && <Menue {...{ S: V, host, solo, net: ses.current.host?.net, ab, raus, setBlatt }} />}
     {blatt === 'handbuch' && <Handbuch zu={() => setBlatt(null)} rundgang={() => { setBlatt(null); setRund(0); }} />}
     {blatt === 'bilder' && <Bilder parteien={V?.parties || ECHTE} zu={() => setBlatt(null)} geh={x => setBlatt({ bild: x.key })} />}

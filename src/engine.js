@@ -2,7 +2,7 @@
 import { TOPICS, TOPIC_KEYS as TK, GROUPS, GROUP_KEYS as GK, IND_KEYS as IK, REAL, PROFIL, STAB, AMT, ZEIGER, LAWS, BR_THEMEN, LAENGEN, STUFEN, SZENEN, SITZE } from './data.js';
 import { LAENDER, LAND_KEYS as LK, EW_SUMME } from './karte.js';
 import { VORHABEN } from './vorhaben.js';
-import { KAND, SAEULEN, PLAENE, kandidaten, mpNeu, mpWoche, vsWoche, stufe, exPlus, planLaune, planStand, planStimmen, planSchub, planMuehe, planSchritt, planWoche, volksabstimmung, erreicht, umbau, regimeWoche, systemWoche, kontrolle, feind } from './staat.js';
+import { KAND, SAEULEN, PLAENE, kandidaten, mpNeu, mpWoche, vsWoche, stufe, exPlus, planLaune, planStand, planStimmen, planSchub, planMuehe, planSchritt, planWoche, volksabstimmung, erreicht, umbau, regimeWoche, systemWoche, kontrolle, feind, ergreifen } from './staat.js';
 export { KAND, SAEULEN, PLAENE, VS, richtung, kandidaten, planStand, planWahl, planSchritt, planLaune, kontrolle, systemText, planZiel } from './staat.js';
 import { neuesGedaechtnis, menschen, umfrage, wirke, vorwurf, geste, polar, alltag, stimme, gruppenbild, umwerben, lieblinge, wanderung, seiteVon, offenAnteil, ausschluss, N as LEUTE } from './volk.js';
 import { weltNeu, geist, vertr, geistWoche, trendWoche, schieb, weltWoche, weltEreignis, weltSicht, weltDarf, weltFelder, weltBotschaft, weltSchaetz, weltUmsetzen, weltKi, setzeEindruck, berater, launeVon, absage, absagen } from './welt.js';
@@ -584,10 +584,22 @@ export function schaetzung(S, p, k, x) { // Was ein Vorhaben ohne öffentliche B
 }
 
 // ---------- Werkstatt: privates Testmenü ----------
-export function werkstatt(S, pid, k, n) {
-  const p = party(S, pid); if (!p || S.phase !== 'lauf' || !S.dyn || !Number.isFinite(n)) return false;
-  if (k === 'geld') p.money = Math.round(p.money + clamp(n, -50000, 50000)); else if (k === 'erf') p.erf = clamp((p.erf || 0) + n, 0, 500); else if (['kraft', 'glaub', 'einig'].includes(k)) p[k] = clamp((p[k] || 0) + n, 0, 100);
-  else if (k === 'stimmen') { const D = S.dyn, P = D.P, i = S.parties.indexOf(p), ziel = clamp(p.poll + n, .5, 90), wert = () => umfrage(S).bund[p.id], schritt = d => { for (let m = i; m < D.lang.length; m += P) { D.lang[m] = r1(clamp(D.lang[m] + d, -100, 100)); if (d > 0) D.kennt[m] = r1(Math.max(D.kennt[m], Math.min(99, D.kennt[m] + d))); } }; let v = wert(), d = v < ziel ? 8 : -8; for (let z = 0; z < 60 && Math.abs(v - ziel) > .15 && Math.abs(d) > .1; z++) { schritt(d); const w = wert(); if ((w - ziel) * d > 0) d = -d / 2; v = w; } }
-  else return false;
-  zaehlen(S, 1); return true;
+const nachZiel = (S, i, nur, n, wert) => { // Meinungen so weit verschieben, bis die Umfrage den gewünschten Wert zeigt
+  const D = S.dyn, P = D.P, M = menschen(S), ziel = clamp(wert(umfrage(S)) + n, .5, 95), schritt = d => { for (let m = 0; m < M.length; m++) { if (nur && M[m].l !== nur) continue; const o = m * P + i; D.lang[o] = r1(clamp(D.lang[o] + d, -100, 100)); if (d > 0) D.kennt[o] = r1(Math.max(D.kennt[o], Math.min(99, D.kennt[o] + d))); } };
+  let v = wert(umfrage(S)), d = v < ziel ? 8 : -8; for (let z = 0; z < 60 && Math.abs(v - ziel) > .15 && Math.abs(d) > .1; z++) { schritt(d); const w = wert(umfrage(S)); if ((w - ziel) * d > 0) d = -d / 2; v = w; }
+};
+export function werkstatt(S, pid, k, n = 0, x = {}) {
+  const p = party(S, pid); if (!p || S.phase !== 'lauf' || !S.dyn || !Number.isFinite(n)) return false; const i = S.parties.indexOf(p), st = x.l && S.states[x.l], gegen = () => { if (!PLAENE[p.plan?.k]?.gegen) p.plan = { k: 'diktatur', w: S.woche, r: 0 }; };
+  const W = {
+    geld: () => { p.money = Math.round(p.money + clamp(n, -50000, 50000)); }, erf: () => { p.erf = clamp((p.erf || 0) + n, 0, 500); },
+    stimmen: () => nachZiel(S, i, null, n, u => u.bund[pid]), land: () => st && nachZiel(S, i, x.l, n, u => u.land[x.l][pid]),
+    landreg: () => { if (!st) return; const rest = [st.holder, ...(st.koal || [])].filter(id => id && id !== pid && !mensch(party(S, id))).slice(0, 2); einsetzen(S, x.l, [pid, ...rest], false); st.mp.pop = 62; },
+    rueckhalt: () => { if (p.plan) p.plan.r = 100; }, ideo: () => { gegen(); const z = p.plan.k === 'diktatur' ? 'autor' : 'kommun'; p.ideo = { k: z, t: 100, w: S.woche }; }, vorber: () => { p.kreis ??= { L: [], spur: 0, vor: {}, leck: 0, leckw: 0 }; for (const v of Object.keys(VORB)) p.kreis.vor[v] = 3; }, kontrolle: () => { p.kon ??= {}; for (const s of Object.keys(SAEULEN)) p.kon[s] = Math.max(1, p.kon[s] || 0); },
+    ruhig: () => { p.ex = 0; p.hitze = 0; p.vs = 0; p.vsw = 0; if (p.kreis) { p.kreis.spur = 0; p.kreis.leck = 0; p.kreis.maul = null; } },
+    kanzler: () => { if (S.regime || S.gov?.kanzler === pid) return; const Q = S.parties.filter(q => q !== p && !mensch(q) && q.seats).sort((a, b) => b.seats - a.seats), mit = []; let s = p.seats || 0; for (const q of Q) if (s < 316) { mit.push(q.id); s += q.seats; } setGov(S, pid, mit, Object.fromEntries(IK.map((m, j) => [m, [pid, ...mit][j % (mit.length + 1)]])), {}, s < 316); S.druck = 5; meld(S, 'staat', `Neue Regierung: ${p.short} stellt das Kanzleramt`, pid); },
+    macht: () => { if (S.regime) return; W.kanzler(); W.ideo(); W.vorber(); W.kontrolle(); W.ruhig(); ergreifen(S, p, 2); },
+    halten: () => { if (S.regime?.von !== pid) return; S.druck = 0; S.regime.treue = 100; },
+  };
+  if (['kraft', 'glaub', 'einig'].includes(k)) p[k] = clamp((p[k] || 0) + n, 0, 100); else if (Object.hasOwn(W, k)) W[k](); else return false;
+  if (S.phase === 'lauf') zaehlen(S, 1); return true;
 }
