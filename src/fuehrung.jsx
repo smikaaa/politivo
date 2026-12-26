@@ -8,6 +8,7 @@ import { FOLGE, bringt, helfer } from './wirkung.js';
 import { Ico, PIcon, Zeile, Seg, Blatt, Balken, Mehr, LandWirkung, cx, geld, vz, komma } from './teile.jsx';
 import { P, wer, wochen } from './gemeinsam.jsx';
 import { sfx } from './ton.js';
+import { Richtung } from './anfang.jsx';
 
 const Absatz = ({ t, rechts }) => <h3 class="absatz">{t}{rechts}</h3>, pf = n => (n > 0 ? '▲' : '▼').repeat(Math.min(3, Math.abs(n)));
 // Kurz in der Liste: die zwei wichtigsten Folgen
@@ -42,7 +43,7 @@ export function Ideo({ S, me, ab, geh, ...b }) {
     <button type="button" class="karte ideok" onClick={() => { sfx.tab(); setK(me.ideo.k); }}><span class={cx('ik gross', I.gegen && 'rotk2')}><Ico n={I.ico} s={30} /></span><b>{I.name}</b><span>{E.ISTUFE[s]}{me.ideo.alt ? `, nach außen: ${E.IDEO[me.ideo.alt].name}` : ''}</span><Balken v={me.ideo.t} farbe="var(--akzent2)" marke={s === 1 ? 30 : s === 2 ? 65 : null} /></button>
     <div class="karte liste">{nahe.length > 0 && <Zeile links={<span class="ik"><Ico n="daumen" /></span>} titel="Hier seid ihr überzeugender" text={nahe.map(t => TOPICS[t].name).join(', ')} rechts={<span class="wertr gut">+{komma(3.5 * s, 0)} %</span>} />}{fern.length > 0 && <Zeile links={<span class="ik"><Ico n="daumenab" /></span>} titel="Passt nicht zum Programm" text={fern.map(t => TOPICS[t].name).join(', ')} rechts={<span class="wertr schlecht">−{5 * s} %</span>} />}</div>
     {pa < 55 && <p class="warnz"><Ico n="achtung" s={17} />Euer Programm passt kaum dazu. Ändert es auf einem Parteitag, sonst zerfällt die Überzeugung.</p>}
-    <Absatz t="Vertiefen" /><div class="karte liste">{AK.map(v => <Tun key={v} {...{ S, me, k: v, geh }} />)}</div></Blatt>;
+    <Richtung me={me} ab={ab} /><Absatz t="Vertiefen" /><div class="karte liste">{AK.map(v => <Tun key={v} {...{ S, me, k: v, geh }} />)}</div></Blatt>;
 }
 const Tun = ({ S, me, k, geh }) => { const nein = E.darf(S, me, k, {}), c = E.kosten(S, me, k, { l: me.heimat }); return <Zeile pfeil klasse={cx('vz', nein && 'matt')} onClick={() => { sfx.an(); geh({ k: 'vorhaben', v: k }); }} links={<span class="ik"><Ico n={k} /></span>} titel={VORHABEN[k].name} text={nein || <Kurzfolge k={k} />} rechts={<span class="wertr">{c ? geld(c) : 'gratis'}</span>} />; };
 

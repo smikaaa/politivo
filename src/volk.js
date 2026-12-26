@@ -9,6 +9,7 @@
 // - Reichweiten der Kanäle nach Alter: Umfrage der Konrad-Adenauer-Stiftung zur Bundestagswahl 2025
 // Wie echte Menschen zu echten Parteien stehen, kommt absichtlich nirgends vor. Für alle Parteien gelten dieselben Regeln.
 import { kanalPlus, ideoFaktor, gruppenZug, fk } from './macht.js';
+import { charKanal, cg } from './charakter.js';
 import { TOPICS, TOPIC_KEYS as TK, GROUPS, GROUP_KEYS as GK, STUFEN } from './data.js';
 const stufeVon = (S, p) => p?.human && !p.bot ? STUFEN[S.settings?.stufe] || {} : {}; // leichtere Stufen helfen allen echten Spielern gleich
 import { LAENDER, LAND_KEYS as LK, EW_SUMME } from './karte.js';
@@ -71,7 +72,7 @@ function naehe(S, att) { const M = menschen(S); for (const p of S.parties) { let
 const grenzen = (S, p) => linien(menschen(S), p, seiteVon(p), S.volkSeed);
 export const seiteVon = p => { const m = TK.reduce((a, t) => a + p.pos[t], 0) / 8; return p.plan?.k === 'kommunismus' ? 'l' : m < 3 ? 'l' : 'r'; };
 export function vorbereiten(S) { // Zwischenwerte für die schnelle Rechnung
-  for (const p of S.parties) { p._pos = TK.map(t => p.pos[t]); p._komp = TK.map(t => p.komp[t]); p._amt = !S.gov ? 0 : S.gov.kanzler === p.id ? 1.5 : S.gov.partner.includes(p.id) ? .9 : -.35; p._vs = [0, 0, -.3, -.75][p.vs || 0]; p._zug = p.ideo ? Object.fromEntries(GK.map(g => [g, gruppenZug(p, g)])) : null; const e = Math.min(1, ((p.ex || 0) + (p.hitze || 0) * .3) / 85); p._rad = S.geist && e > .12 ? { s: seiteVon(p), p: .15 + 1.7 * e, m: .8 * (e - .1) } : null; if (S.geist) p._lin = grenzen(S, p); } // Wer radikal klingt, gewinnt Menschen, die dafür offen sind (p), und verliert Gemäßigte (m)
+  for (const p of S.parties) { p._pos = TK.map(t => p.pos[t]); p._komp = TK.map(t => p.komp[t]); p._amt = !S.gov ? 0 : S.gov.kanzler === p.id ? 1.5 : S.gov.partner.includes(p.id) ? .9 : -.35; p._vs = [0, 0, -.3, -.75][p.vs || 0]; p._zug = p.ideo ? Object.fromEntries(GK.map(g => [g, gruppenZug(p, g) + cg(p, g)])) : null; const e = Math.min(1, ((p.ex || 0) + (p.hitze || 0) * .3) / 85); p._rad = S.geist && e > .12 ? { s: seiteVon(p), p: .15 + 1.7 * e, m: .8 * (e - .1) } : null; if (S.geist) p._lin = grenzen(S, p); } // Wer radikal klingt, gewinnt Menschen, die dafür offen sind (p), und verliert Gemäßigte (m)
   if (S.norm) naehe(S, TK.map(t => S.themen[t] / 12.5));
   S._mp = {}; for (const l of LK) { const s = S.states[l], i = s.mp ? S.parties.findIndex(p => p.id === s.holder) : -1; if (i >= 0) S._mp[l] = [i, clamp((s.mp.pop - 46) / 50, -.5, .7) * .9]; } // beliebte Landeschefs ziehen ihre Partei mit
   return TK.map(t => S.themen[t] / 12.5);
@@ -105,7 +106,7 @@ function abstand(S, ti, pos) { if (!S.norm) return 1; const k = 'a' + S.volkSeed
 const BOESE = new Set(['dagegen', 'versprechen', 'fies', 'hetze', 'laut', 'heuchelei', 'zweifel']), LIEB = new Set(['einig', 'nah', 'wut', 'recht', 'lob', 'hoff']), passend = (w, gut) => gut ? w === 'zweifel' ? w : BOESE.has(w) || w === 'egal' || w.startsWith('nein_') ? 'ok' : w : LIEB.has(w) ? 'dagegen' : w === 'egal' ? 'mies' : w;
 export function wirke(S, b, nur, r = Math.random) {
   const M = menschen(S), D = S.dyn, P = D.P, pi = S.parties.findIndex(p => p.id === b.p), p = S.parties[pi], qi = b.q ? S.parties.findIndex(x => x.id === b.q) : -1, q = S.parties[qi], ti = TK.indexOf(b.t), A = b.art || {}, pos = b.pos ?? p.pos[b.t] ?? 3;
-  const MF = stufeVon(S, p).wirk ?? 1, bruch = b.t && Math.abs(pos - p.pos[b.t]) >= 1.25 ? .5 : 1, wind = clamp(1 - (p.poll - 17) / 30, .2, 1), kr = (b.kraft ?? 1) * kanalPlus(p, b) * (b.t ? ideoFaktor(p, b.t, pos) * (p.strat?.t === b.t && p.strat.bis > S.woche ? 1.15 : 1) : 1), kp = b.t ? p.komp[b.t] : 50, glaub = (.5 + .5 * p.glaub / 100 + (kp - 50) / 170) * bruch, lz = b.halt ?? .25, wichtig = b.t ? .62 + .38 * Math.min(2.2, S.themen[b.t] / 12.5) : 1;
+  const MF = stufeVon(S, p).wirk ?? 1, bruch = b.t && Math.abs(pos - p.pos[b.t]) >= 1.25 ? .5 : 1, wind = clamp(1 - (p.poll - 17) / 30, .2, 1), kr = (b.kraft ?? 1) * kanalPlus(p, b) * charKanal(p, b) * (b.t ? ideoFaktor(p, b.t, pos) * (p.strat?.t === b.t && p.strat.bis > S.woche ? 1.15 : 1) : 1), kp = b.t ? p.komp[b.t] : 50, glaub = (.5 + .5 * p.glaub / 100 + (kp - 50) / 170) * bruch, lz = b.halt ?? .25, wichtig = b.t ? .62 + .38 * Math.min(2.2, S.themen[b.t] / 12.5) : 1;
   const tl = ti >= 0 ? weite(S, ti, pos) : 1.45, mitte = ti >= 0 ? mittel(S, ti, pos, tl) : 0, fern = ti >= 0 && q ? abstand(S, ti, q.pos[b.t]) : 1, LI = S.geist ? grenzen(S, p) : null, E = { gesehen: 0, gut: 0, mies: 0, sum: 0, stimmen: [], gruppe: {} }, best = [];
   for (let i = 0; i < N; i += nur ? 4 : 1) {
     const m = M[i]; if (b.l && m.l !== b.l) continue;

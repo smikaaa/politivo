@@ -11,6 +11,9 @@ import { Planen, Ziel, Vorhaben, Idee } from './planen.jsx';
 import * as B from './blaetter.jsx';
 import * as N from './seiten.jsx';
 import * as F from './fuehrung.jsx';
+import * as R8 from './regieren.jsx';
+import * as U8 from './umsturz.jsx';
+import * as A8 from './anfang.jsx';
 import { Handbuch } from './handbuch.jsx';
 import { sfx } from './ton.js';
 import { breitePunkte } from './fenster.js';
@@ -30,10 +33,13 @@ function jetzt(S, me, ich, toast) {
   if (toast) L.push({ ico: toast.x.ico, t: toast.x.titel, x: toast.x.E ? B.urteil(toast.x.E)[1] : toast.x.text, xc: toast.x.E && B.urteil(toast.x.E)[0], c: 'neu', auf: { k: 'ergebnis', x: toast.x } });
   if (stimm.length) L.push({ ico: 'gesetz', t: stimm[0].typ === 'mv' ? 'Misstrauensvotum' : lawOf(stimm[0]).name, x: 'Eure Stimme fehlt noch', c: 'lila', auf: { k: 'gesetze' } });
   const st = me.plan && E.planStand(S, me); if (st?.kann) L.push({ ico: 'plan2', t: 'Euer großer Plan ist bereit', x: st.knopf, c: 'lila', auf: { k: 'plan' } });
-  if (S.regime) { const ich1 = S.regime.von === ich, w = Math.round(S.druck); L.push({ ico: ich1 ? 'regime' : 'widerstand', t: ich1 ? `Widerstand: ${w} von 100` : `Das Regime wackelt: ${w} von 100`, x: ich1 ? (n => n >= 1 ? `${n} ${n === 1 ? 'Befehl' : 'Befehle'} frei` : 'Nächste Woche gibt es einen neuen Befehl')(Math.floor(S.regime.bef || 0)) : 'Bei 100 ist es vorbei', xc: ich1 && w > 70 ? 'schlecht' : '', c: ich1 && w > 70 ? 'eil' : 'lila', auf: ich1 ? { k: 'macht' } : { k: 'ziel', kat: 'plan' } }); }
+  if (S.regime) { const ich1 = S.regime.von === ich, w = Math.round(S.druck); L.push({ ico: ich1 ? 'regime' : 'widerstand', t: ich1 ? `Widerstand: ${w} von 100` : `Das Regime wackelt: ${w} von 100`, x: ich1 ? (n => n >= 1 ? `${n} ${n === 1 ? 'Befehl' : 'Befehle'} frei` : 'Nächste Woche gibt es einen neuen Befehl')(Math.floor(S.regime.bef || 0)) : 'Bei 100 ist es vorbei', xc: ich1 && w > 70 ? 'schlecht' : '', c: ich1 && w > 70 ? 'eil' : 'lila', auf: ich1 ? { k: 'macht' } : { k: 'widerstand' } }); if (S.rt?.b && !S.rt.ja[ich]) L.unshift({ ico: 'deal', t: 'Einladung an den Runden Tisch', x: 'Ja oder Nein?', c: 'eil', auf: { k: 'tisch' } }); }
+  if (S.welt?.krieg?.von === ich) L.push({ ico: 'verteidigung', t: 'Ihr führt Krieg', x: E.lageText(S.welt.krieg.x ?? 1), c: 'eil', auf: { k: 'krieg' } });
   { const B7 = me.bilanz; if (B7 && B7.w === S.woche && B7.d <= -.7) L.push({ ico: 'warum', t: `${vz(B7.d)} Punkte. Warum?`, x: N.warumTitel(S, B7.L.find(x => x.s < 0)) || 'Kurz erklärt', c: 'rueck', auf: { k: 'warum' } }); }
+  if (E.imAmt(S, me) && (me.amt || 0) >= 3) L.push({ ico: 'staat', t: `${Math.floor(me.amt)} Amtskraft frei`, x: 'Entscheidet etwas für das Land', c: 'lila', auf: { k: 'regieren' } });
   const viele = L.length; if (!me.proj.length) L.push({ ico: 'planen', t: 'Gerade läuft nichts', x: 'Sucht euch etwas aus', c: 'lila', auf: { k: 'planen' } });
   const f = B.wichtigNews(S, me).at(-1); if (f) L.push({ ico: f.k, t: f.text, x: S.woche - f.w > 1 ? `Vor ${S.woche - f.w} Wochen` : S.woche === f.w ? 'Diese Woche' : 'Letzte Woche', auf: { k: 'news' } });
+  { const N8 = viele ? null : E.naechstes(S, me); if (N8?.z && me.proj.length && !(f && S.woche - f.w < 2)) L.unshift({ ico: N8.X.ico, t: N8.X.name, x: `Nächstes Ziel: ${N8.z.z.t}`, c: '', auf: { k: 'aufstieg' } }); }
   if (!L.length) L.push({ ico: 'news', t: 'Noch nichts passiert', x: 'Nachrichten', auf: { k: 'news' } }); return { ...L[0], mehr: viele - 1 };
 }
 
@@ -70,11 +76,11 @@ export const Laufend1 = ({ me, pl, neu }) => <div class={cx('laufz', pl > 5 && '
 
 // ---------- Was gerade offen ist ----------
 export function Oben({ S, me, x, solo, ab, probe, geh, zu, zurueck, demo, setAuf }) {
-  const p = { S, me, geh, zu, zurueck, ab, demo }, K = JSON.stringify([x.k, x.v, x.id, x.t, x.l, x.key, x.vor, x.kat, x.sub, x.wahl, x.text, x.code]);
+  const p = { S, me, geh, zu, zurueck, ab, demo }, K = JSON.stringify([x.k, x.v, x.id, x.t, x.l, x.key, x.vor, x.kat, x.sub, x.wahl, x.text, x.code, x.st]);
   const ev = x.k === 'ereignis' && me.ereignis.find(e => e.id === x.id), d = x.k === 'deal' && (S.deals || []).find(d => d.id === x.id && d.st === 'offen'), weg = x.k === 'ereignis' && !ev && !x.ev || x.k === 'deal' && !d || x.k === 'laufend' && !me.proj.some(v => v.id === x.id) || x.k === 'vorhaben' && !E.sichtbar(S, me, x.v) || x.k === 'kabinett' && !S.gov || x.k === 'macht' && S.regime?.von !== me.id;
   useEffect(() => { if (weg) zurueck ? zurueck() : zu(); }, [weg]); if (weg) return null;
   switch (x.k) {
-    case 'planen': return <Planen {...p} />; case 'helfen': return <F.Helfen {...p} code={x.code} />; case 'faehig': return <F.Faehig {...p} wahl={x.wahl} />; case 'ideo': return <F.Ideo {...p} />; case 'kreis': return <F.Kreis7 {...p} />; case 'macht': return <F.Macht {...p} />; case 'ziel': return <Ziel key={K} {...p} kat={x.kat} vor={x.vor} />; case 'idee': return <Idee key={K} {...p} setAuf={setAuf} text0={x.text} />;
+    case 'planen': return <Planen {...p} />; case 'helfen': return <F.Helfen {...p} code={x.code} />; case 'faehig': return <F.Faehig {...p} wahl={x.wahl} />; case 'ideo': return <F.Ideo {...p} />; case 'kreis': return <F.Kreis7 {...p} />; case 'macht': return <F.Macht {...p} />; case 'regieren': return <R8.Regieren {...p} />; case 'ausland': return <R8.Ausland {...p} />; case 'staatl': return <R8.Staatl key={K} {...p} st={x.st} />; case 'krieg': return <R8.Krieg {...p} />; case 'widerstand': return <U8.Widerstand {...p} />; case 'tisch': return <U8.Tisch {...p} />; case 'bk': return <U8.Bk {...p} />; case 'aufstieg': return <A8.Aufstieg {...p} />; case 'charakter': return <A8.Charakter {...p} />; case 'ziel': return <Ziel key={K} {...p} kat={x.kat} vor={x.vor} />; case 'idee': return <Idee key={K} {...p} setAuf={setAuf} text0={x.text} />;
     case 'vorhaben': return <Vorhaben key={K} {...p} k={x.v} vor={x.vor} fest={x.fest} sub0={x.sub} probe={probe} fertig={() => setAuf([])} />;
     case 'ueberblick': return <N.Ueberblick {...p} />; case 'stimmung': return <N.Stimmung {...p} />; case 'koepfe': return <N.Koepfe {...p} />; case 'wanderung': return <N.Wanderung {...p} />; case 'chronik': return <N.Chronik {...p} />; case 'warum': return <N.Warum {...p} />; case 'lage': return <N.Lage {...p} />;
     case 'umfrage': return <B.Umfrage {...p} />; case 'themen': return <B.Themen {...p} />; case 'thema': return <B.Thema {...p} t={x.t} />; case 'land': return <B.Land {...p} l={x.l} />; case 'landtun': return <B.LandTun {...p} l={x.l} />;
