@@ -1,4 +1,5 @@
 // Politivo – Planen: ein Vorhaben aussuchen, festlegen und starten
+import { erklaere } from './erklaer.js';
 import { h, Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import * as E from './engine.js';
@@ -98,13 +99,16 @@ export function Vorhaben({ S, me, k, vor, ab, probe, zu, zurueck, fertig, fest, 
     {k === 'keil' && x.q && S.gov?.partner.includes(x.q) && <div class="karte koall"><span>{P(S, x.q).short} in der Koalition</span><b>{E.koalText(E.koalLaune(S, x.q))}</b><Balken v={E.koalLaune(S, x.q)} farbe={E.koalLaune(S, x.q) < 38 ? 'var(--rot)' : E.koalLaune(S, x.q) < 56 ? 'var(--orange)' : 'var(--gruen)'} /></div>}
     {(bund || warnR) && <p class="warnz rotw"><Ico n="achtung" s={17} />Das bricht euer Fairness-Abkommen mit {P(S, bund || warnR).short}. Es kostet viel Vertrauen.</p>}{freund && <p class="warnz"><Ico n="achtung" s={17} />{P(S, x.q).short} will mit euch regieren. Das macht die Stimmung schlechter.</p>}
     {V.risiko && <p class="warnz"><Ico n="achtung" s={17} />{RISIKO[V.risiko]}{(me.tricks || []).filter(w => S.woche - w < 24).length > 0 ? ', jetzt noch leichter' : ''}</p>}
+    <Erklaert me={me} k={k} x={x} />
     {!ist && <Folgen k={k} x={x} />}
     {pr ? <Prognose pr={pr} me={me} genau={me.stab.analyse} /> : sch ? <div class={cx('karte schaetz', sch[2] > 0 ? 'plus' : sch[2] < 0 ? 'minus' : '')}><Ico n={sch[0]} s={22} /><b>{sch[1]}</b></div> : null}
     {kk && <div class="grundl">{E.gruende(S, me, kq, kk).map(([i, t, z]) => <span key={t} class={z > 0 ? 'gut' : 'schlecht'}><Ico n={i} s={16} w={2.4} />{t}</span>)}</div>}
     {E.DAUERK.includes(k) && !x.text && <div class="karte liste"><Schalter ico="wieder" name="Danach wiederholen" text={k === 'rede' ? 'Jedes Mal in einem anderen Land' : 'Läuft weiter, bis ihr es stoppt'} an={wdh} set={v => { sfx.an(); setWdh(v); }} /></div>}
-    {info ? <p class="tippz"><Ico n="idee" s={18} /><span>{V.gut}</span></p> : <button type="button" class="mehrk" onClick={() => { sfx.tab(); setInfo(true); }}><Ico n="info" s={16} />Was ist das?</button>}
+    {V.gut && <p class="tippz"><Ico n="idee" s={18} /><span>{V.gut}</span></p>}
   </Blatt>;
 }
+// So läuft es ab, wem es gefällt, wem nicht
+export function Erklaert({ me, k, x }) { const e = erklaere(me, k, x); if (!e) return null; return <div class="karte erkl"><h3>Was passiert dann?</h3><p>{e.so}</p>{e.gut && <div class="ez"><Ico n="daumen" s={18} w={2.2} /><span><small>Kommt gut an</small>{e.gut}</span></div>}{e.mies && <div class="ez mies"><Ico n="daumenab" s={18} w={2.2} /><span><small>Kommt schlecht an oder geht schief</small>{e.mies}</span></div>}</div>; }
 export const Prognose = ({ pr, me, genau }) => <div class="karte prognose"><div class="pkz"><span>Erwartete Wirkung</span><Sterne n={pr.sterne} s={22} /></div>{pr.spalt && <p class="warnz"><Ico n="stimmung" s={17} />Spaltet: Fans jubeln, andere werden Gegner</p>}{pr.bruch && <p class="warnz"><Ico n="achtung" s={17} />Passt nicht zu eurem Programm</p>}<Mehr t="Genauer"><Echo gut={pr.gut} mies={pr.mies} />{(pr.plus.length > 0 || pr.minus.length > 0) && <div class="pgr">{pr.plus.map(g => <span key={g} class="gut"><Ico n="daumen" s={15} w={2.4} />{GROUPS[g].kurz}</span>)}{pr.minus.map(g => <span key={g} class="schlecht"><Ico n="daumenab" s={15} w={2.4} />{GROUPS[g].kurz}</span>)}</div>}{!genau && <small class="leise">Grob geschätzt. Ein Analyseteam sieht genauer hin.</small>}</Mehr></div>;
 
 // ---------- Auswahlseiten ----------

@@ -1,10 +1,12 @@
 // Politivo – Überblick, Stimmung im Land, Köpfe, Wählerwanderung und eure Geschichte (seit Version 6)
+import { GRUND, wasHilft } from './erklaer.js';
 import { h, Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import * as E from './engine.js';
 import { TOPICS, TOPIC_KEYS as TK, INDICATORS, IND_KEYS as IK } from './data.js';
 import { LAENDER } from './karte.js';
 import { VORHABEN } from './vorhaben.js';
+import { engpass } from './wirkung.js';
 import { Ico, PIcon, Zeile, Seg, Blatt, Balken, Tacho, Kachel, Mehr, hell, komma, vz, cx } from './teile.jsx';
 import { P, wer, wochen } from './gemeinsam.jsx';
 import { wichtigNews } from './blaetter.jsx';
@@ -59,8 +61,15 @@ export function Chronik({ S, me, geh, ...b }) {
 
 // ---------- Warum steigen oder fallen wir? ----------
 const WART = { verblasst: ['uhr', 'Ältere Auftritte verblassen'], angriff: ['kritik', 'Angriff'], antwort: ['ev_leben', 'Eure Antwort'] };
-export function Warum({ S, me, geh, ...b }) {
-  const B = me.bilanz, L = B?.L || [], st = v => { const a = Math.abs(v); return a > 2.4 ? 3 : a > .9 ? 2 : 1; }, frei = E.plaetze(me) - me.proj.length;
-  return <Blatt titel="Warum?" voll tief {...b}>{B && <div class="kontok"><b class={B.d > .05 ? 'gut' : B.d < -.05 ? 'schlecht' : ''}>{vz(B.d)}</b><p>Punkte in der letzten Woche</p></div>}{L.length ? <div class="karte liste">{L.map((x, i) => { const W = WART[x.k], n = VORHABEN[x.k]?.name.replace('\u00AD', ''); return <Zeile key={i} links={<span class="ik"><Ico n={W ? W[0] : x.k} /></span>} titel={x.k === 'angriff' ? `Angriff von ${P(S, x.von)?.short || 'anderen'}` : W ? W[1] : x.l && x.l !== '*' ? `${n} in ${LAENDER[x.l].name}` : n || 'Auftritt'} text={x.k === 'antwort' ? x.n : x.t ? TOPICS[x.t].name : null} rechts={<span class={cx('pfeile', x.s > 0 ? 'gut' : 'schlecht')} aria-label={x.s > 0 ? 'hat geholfen' : 'hat geschadet'}>{Array.from({ length: st(x.s) }, (_, j) => <Ico key={j} n={x.s > 0 ? 'hoch' : 'runter'} s={16} w={3} />)}</span>} />; })}</div> : <p class="mittig">Diese Woche ist nichts Großes passiert.</p>}
-    <p class="leise mittig">{frei > 1 ? `${frei} Plätze sind frei. Wer nichts tut, verliert langsam Stimmen.` : 'Jeder Auftritt verblasst mit der Zeit. Bleibt dran, dann trägt es sich.'}</p>{frei > 0 && <button type="button" class="knopf" onClick={() => { sfx.an(); geh({ k: 'planen' }); }}>Etwas tun</button>}</Blatt>;
+export const warumTitel = (S, x) => !x ? '' : x.k === 'andere' ? `${P(S, x.von)?.short || 'Andere'} gewinnt gerade dazu` : GRUND[x.k]?.[0] || (x.k === 'antwort' ? 'Eure Antwort kam nicht gut an' : `${VORHABEN[x.k]?.name.replace('\u00AD', '') || 'Ein Auftritt'} kam nicht gut an`);
+export function Warum({ S, me, geh, ...b }) { // Was hat die Umfrage bewegt, und was hilft?
+  const B = me.bilanz, L = B?.L || [], st = v => { const a = Math.abs(v); return a > 2.4 ? 3 : a > .9 ? 2 : 1; }, H = S.history || [], vor = H.length > 5 ? H.at(-5)?.p?.[me.id] : null, vier = vor == null ? null : Math.round((me.poll - vor) * 10) / 10, minus = L.filter(x => x.s < 0), plus = L.filter(x => x.s > 0);
+  const Ein = ({ x }) => { const G = GRUND[x.k], W = WART[x.k], n = VORHABEN[x.k]?.name.replace('\u00AD', ''), q = x.von && P(S, x.von), titel = x.k === 'andere' && q ? `${q.short} gewinnt gerade dazu` : x.k === 'angriff' ? `Angriff von ${q?.short || 'anderen'}` : x.k === 'antwort' ? 'Eure Antwort' + (x.n ? `: ${x.n}` : '') : G ? G[0] : W ? W[1] : x.l && x.l !== '*' ? `${n} in ${LAENDER[x.l].name}` : n || 'Auftritt';
+    return <div class="zeile warumz"><span class="ik"><Ico n={{ andere: 'gegner', heimat: 'leute', lage: 'land', amt: 'staat', krieg: 'verteidigung' }[x.k] || (W ? W[0] : x.k)} /></span><span class="zt"><b>{titel}</b><span>{x.k === 'andere' && x.n ? `${x.n}. ` : ''}{x.s > 0 ? x.t ? `Bei „${TOPICS[x.t].name}“ kam das gut an.` : 'Das kam gut an.' : wasHilft(x)}</span></span><span class={cx('pfeile', x.s > 0 ? 'gut' : 'schlecht')} aria-label={x.s > 0 ? 'hat geholfen' : 'hat geschadet'}>{Array.from({ length: st(x.s) }, (_, j) => <Ico key={j} n={x.s > 0 ? 'hoch' : 'runter'} s={16} w={3} />)}</span></div>; };
+  const E1 = engpass(S, me)[0], frei = E.plaetze(me) - me.proj.length;
+  return <Blatt titel="Warum?" voll tief {...b}>{B && <div class="lage3"><span><b class={B.d > .05 ? 'gut' : B.d < -.05 ? 'schlecht' : ''}>{vz(B.d)}</b>letzte Woche</span>{vier != null && <span><b class={vier > .05 ? 'gut' : vier < -.05 ? 'schlecht' : ''}>{vz(vier)}</b>in vier Wochen</span>}<span><b>{komma(me.poll)}</b>Prozent jetzt</span></div>}
+    {minus.length > 0 && <><h3 class="absatz">Das hat Stimmen gekostet</h3><div class="karte liste">{minus.map((x, i) => <Ein key={i} x={x} />)}</div></>}
+    {plus.length > 0 && <><h3 class="absatz">Das hat geholfen</h3><div class="karte liste">{plus.map((x, i) => <Ein key={i} x={x} />)}</div></>}
+    {!L.length && <p class="mittig">Diese Woche ist nichts Großes passiert. Kleine Schwankungen sind normal.</p>}
+    <h3 class="absatz">Was jetzt hilft</h3><div class="karte liste">{E1 && <Zeile pfeil onClick={() => geh({ k: 'helfen', code: E1[0] })} links={<span class="ik"><Ico n="idee" /></span>} titel={E1[1]} text={E1[2]} />}<Zeile pfeil onClick={() => geh({ k: 'planen' })} links={<span class="ik"><Ico n="planen" /></span>} titel={frei > 0 ? `${frei} ${frei === 1 ? 'Platz ist' : 'Plätze sind'} frei` : 'Euer Team ist ausgelastet'} text={frei > 0 ? 'Ein neuer Auftritt gleicht vieles aus.' : 'Wartet ab, was die laufenden Sachen bringen.'} /></div></Blatt>;
 }

@@ -574,3 +574,7 @@ button.ortz{min-height:44px;width:100%}
 .werkz{cursor:default}.werkk{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.werkk .chip{min-width:46px;min-height:38px;padding:0 12px;border:0;border-radius:12px;background:var(--fuell);color:#fff;font:600 15px/1 inherit;font-family:inherit;box-shadow:none}
 .werkk .chip:disabled{opacity:.35}
 .laufz.eng>:first-child:nth-last-child(n+9),.laufz.eng>:first-child:nth-last-child(n+9)~*,.laufz.eng>:first-child:nth-last-child(n+9) .kreis,.laufz.eng>:first-child:nth-last-child(n+9)~* .kreis{width:clamp(31px,calc(8.9*var(--vw)),50px);height:clamp(31px,calc(8.9*var(--vw)),50px)}
+/* Erklärungen (8) */
+.erkl{display:grid;gap:12px;padding:15px 16px}.erkl h3{margin:0;font-size:15px;font-weight:600;color:var(--leise)}.erkl p{margin:0;font-size:16px;line-height:1.42}.ez{display:flex;gap:11px;font-size:15.5px;line-height:1.38}.ez .ico{color:var(--gruen);flex:none;margin-top:2px}.ez.mies .ico{color:var(--rot)}.ez small{display:block;color:var(--leise);font-size:13.5px}
+.wege small.optt{color:var(--leise);line-height:1.36;margin-top:2px}.optf{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:5px;font-size:13.5px}.optf i{font-style:normal;color:var(--leise)}.optf .gut{color:var(--gruen)}.optf .schlecht{color:var(--rot)}
+.warumz{cursor:default;align-items:flex-start}.warumz .zt span{line-height:1.36}

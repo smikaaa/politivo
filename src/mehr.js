@@ -90,7 +90,12 @@ export function mehrUmsetzen(S, p, V, { sag, fertig, thema, h }) { // letzte Woc
 
 // ---------- Warum bewegt sich unsere Umfrage? ----------
 export const merke = (p, k, s, x = {}) => { if (!mensch(p) || !Number.isFinite(s) || Math.abs(s) < .12) return; (p.bil ??= []).push({ w: 0, k, s: r1(s), ...x }); };
-export function bilanzWoche(S, p) { if (!mensch(p)) return; p.bilanz = { w: S.woche, d: r1(p.poll - p.last), L: (p.bil || []).sort((a, b) => Math.abs(b.s) - Math.abs(a.s)).slice(0, 7) }; p.bil = []; }
+export function bilanzWoche(S, p) { // Alles, was die Umfrage bewegt hat, dazu, wer sonst gerade gewinnt
+  if (!mensch(p)) return; const d = r1(p.poll - p.last), L = [...(p.bil || [])], g = isGov(S, p.id), zu = S.zufr ? Object.keys(GROUPS).reduce((a, k) => a + GROUPS[k].w / 1.1 * S.zufr[k], 0) : 50;
+  if (g && zu < 45 && !S.regime) L.push({ k: 'lage', s: -r1((46 - zu) * .06) }); if (g && S.gov && S.woche - S.gov.seit > 16 && d < -.2) L.push({ k: 'amt', s: -.3 });
+  const auf = S.parties.filter(q => q !== p && q.poll - q.last > .25).sort((a, b) => (b.poll - b.last) - (a.poll - a.last))[0]; if (d < -.25 && auf) { const f = [...S.feed].reverse().find(f => f.p === auf.id && S.woche - f.w < 3); L.push({ k: 'andere', s: -r1(Math.min(1.5, (auf.poll - auf.last) * .6)), von: auf.id, d: r1(auf.poll - auf.last), n: f?.text || null }); }
+  p.bilanz = { w: S.woche, d, L: L.sort((a, b) => Math.abs(b.s) - Math.abs(a.s)).slice(0, 6) }; p.bil = [];
+}
 
 // ---------- Vorschläge vom eigenen Team: was sich gerade wirklich lohnt, durchgerechnet und mit Grund ----------
 export function tipps(S, p) {

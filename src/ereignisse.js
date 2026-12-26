@@ -8,6 +8,7 @@ import { verstehe } from './sprache.js';
 import { antwortWelt, geist, vertr, kopfNeu, absage } from './welt.js';
 import { machtFolgen, fk } from './macht.js';
 import { LAGEN } from './lagen.js';
+import { antwortFolge } from './erklaer.js';
 
 // [Titel, Text, Wirkung auf die Lage, not: Notlage, bei der Menschen Hilfe brauchen]
 const KRISE = {
@@ -123,7 +124,7 @@ export function wortEreignis(S, p, w, alt) {
 }
 export function ausTabelle(S, p, art, r, x = {}) { // Ereignis aus der Tabelle EVT
   const T = EVT[art], i = x.i ?? Math.floor(r() * T.length), V = T[i], l = x.l || w(r, LK), mp = S.states[l].mp?.name, f = t => t.replace('{l}', LAENDER[l].name).replace('{mp}', mp || '');
-  return { id: id(S), art, i, l: /\{l\}|\{mp\}/.test(V.titel + V.text) ? l : null, titel: f(V.titel), text: f(V.text), frist: art === 'mp' ? 2 : 1, ki: V.ki, ...(art === 'leck' || art === 'kreis' ? { geheim: 1 } : {}), opts: V.o.map(([k, label, hin, kraft]) => O(k, label, { ...(hin ? { hin } : {}), ...(kraft ? { kraft } : {}) })) };
+  return { id: id(S), art, i, l: /\{l\}|\{mp\}/.test(V.titel + V.text) ? l : null, titel: f(V.titel), text: f(V.text), frist: art === 'mp' ? 2 : 1, ki: V.ki, ...(art === 'leck' || art === 'kreis' ? { geheim: 1 } : {}), opts: V.o.map(([k, label, hin, kraft, e]) => { const f = antwortFolge(e); return O(k, label, { ...(hin ? { hin } : {}), ...(kraft ? { kraft } : {}), ...(f?.length ? { f } : {}), ...(e?.glueck || e?.zufall ? { gl: 1 } : {}) }); }) };
 }
 export function buerger(S, p, l, r) { // Ein einzelner Mensch aus der simulierten Bevölkerung spricht euch an
   const M = menschen(S), L = []; for (let i = 0; i < LEUTE; i++) if (M[i].l === l) L.push(i); const i = w(r, L), m = M[i], n = wer(S, i), ti = gew(r, TK.map((t, k) => [k, m.s[k] ** 2])), t = TK[ti], x = Math.round(m.x[ti] * 2) / 2, no = S.geist && grenze(S, p, i); if (no) return { id: id(S), art: 'buerger', wer: i, t, x: Math.max(1, Math.min(5, Math.round(x))), l, titel: `${n.name}, ${n.al}${no.um ? `, ${no.um}` : `, ${n.um}`}`, text: `„${no.text}“`, merk: no.li > 1 ? 'Ist wütend und verletzt' : 'Schüttelt den Kopf', nein: no.li, frist: 1, ki: { zu: 1.6, plan: .4, ver: -.5, ehrlich: 1 }, opts: [O('zu', 'Zuhören, ohne zu widersprechen', { kraft: 5 }), O('ehrlich', 'Ehrlich bei eurer Haltung bleiben'), O('ver', 'So tun, als wäre es nicht so gemeint', { hin: 'Das glaubt kaum jemand' }), O('plan', 'Euren Plan erklären')] };
