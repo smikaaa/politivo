@@ -573,3 +573,4 @@ button.ortz{min-height:44px;width:100%}
 .dkarte .rahmen{stroke-width:9}.dkarte .pulsr{stroke-width:10}
 .werkz{cursor:default}.werkk{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.werkk .chip{min-width:46px;min-height:38px;padding:0 12px;border:0;border-radius:12px;background:var(--fuell);color:#fff;font:600 15px/1 inherit;font-family:inherit;box-shadow:none}
 .werkk .chip:disabled{opacity:.35}
+.laufz.eng>:first-child:nth-last-child(n+9),.laufz.eng>:first-child:nth-last-child(n+9)~*,.laufz.eng>:first-child:nth-last-child(n+9) .kreis,.laufz.eng>:first-child:nth-last-child(n+9)~* .kreis{width:clamp(31px,calc(8.9*var(--vw)),50px);height:clamp(31px,calc(8.9*var(--vw)),50px)}
