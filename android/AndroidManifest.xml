@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.politivo.app" android:versionCode="14" android:versionName="7.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.politivo.app" android:versionCode="15" android:versionName="8.0">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="Politivo" android:icon="@mipmap/ic_launcher" android:theme="@style/Politivo" android:usesCleartextTraffic="true" android:allowBackup="true" android:hardwareAccelerated="true">

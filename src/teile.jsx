@@ -23,7 +23,8 @@ const I = { steuern: Percent, sozial: HeartHandshake, klima: Leaf, migration: Co
   geist: Thermometer, trend: Wind, btw: Vote, start: Flag, ev_abwerb: UserX, ev_zulauf: UserRoundPlus, ev_kippt: Thermometer, ev_leben: PartyPopper, ev_amt: Landmark, chronik: History, raster: LayoutGrid, info: Info, weg: Route, koepfe: UserCheck, wander: ArrowLeftRight,
   netzwerk: Network, haft: LockKeyhole, verbot: Ban, netzaus: WifiOff, brot: Wheat, zuteil: Ticket, flagge: Flag, ausland: Globe, schutz: ShieldCheck, maske: VenetianMask, intern: Lock, groesse: Monitor,
   einweihen: UserPlus, strategie: Target, sondieren: Handshake, sturzv: ChevronsDown, wende: Compass, notfallp: LifeBuoy, fassade: VenetianMask, spuren: Eraser, maulwurf: SearchCheck, vorber: Lock, grundsatz: BookMarked, pschule: School, vordenker: Lightbulb, leitp: Rocket, wahrheit: Quote, mitte: HeartHandshake, stamm: Heart, verein: HandHeart, krisenstab: Siren, oppb: Handshake, landsturz: Gavel, landaus: DoorOpen, landprog: HardHat, landmp: UserCog, exil: Globe, ueberlauf: UserRoundPlus, genstreik: HandFist,
-  ev_leck: EyeOff, ev_kreis: Lock, ev_ideo: BookOpen, ev_regime: Lock, ev_opfer: LockKeyhole,
+  ev_welt8: Globe, ev_einsatz8: Shield, ev_buend8: Shield, ev_leck: EyeOff, ev_kreis: Lock, ev_ideo: BookOpen, ev_regime: Lock, ev_opfer: LockKeyhole,
+  jung: Backpack, sitze: Landmark, industrie: Factory, leute: Users, streit: Split, selbst: BriefcaseBusiness, familien: House, rente: Coffee, stadt: Building2, oeffi: School, gering: HandCoins, ideo: BookOpen,
   e_lachen: Laugh, e_heulen: Frown, e_klatschen: Hand };
 export const Ico = ({ n, s = 20, w = 2 }) => { const C = I[n] || CircleHelp; return <C size={s} strokeWidth={w} class="ico" aria-hidden="true" />; };
 

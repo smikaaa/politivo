@@ -103,10 +103,18 @@ const kapitel = D => [
     ['.blatt .tafel', [{ k: 'ueberblick' }, { k: 'staat' }], 'Hier findet ihr Gesetze, Bundesrat und Ministerien. Eine rote Zahl heißt: Eure Stimme fehlt noch.'],
     ['.blatt .liste', [HA, Z('politik')], 'In der Opposition macht ihr Druck. Regiert ihr mit, stehen hier Gesetze, Gipfel und Sofortprogramme.'],
     ['.blatt .vsk', [{ k: 'ueberblick' }, { k: 'schutz' }], 'Der Verfassungsschutz achtet darauf, ob eine Partei die Demokratie angreift. Meinungen allein zählen nie, und alle fangen bei null an.']] ],
+  ['Der Weg nach oben', 'hundert', [
+    ['.blatt .liste', [{ k: 'ueberblick' }, { k: 'aufstieg' }], 'Das ist euer Weg nach oben. Jede Stufe hat drei Ziele, zwei davon genügen. Unter jedem Ziel steht, wie es geht.'],
+    [null, [], 'Erst kennt man euch kaum. Dann kommt ein Parlament, dann eine Regierung, dann vielleicht das Kanzleramt. Und danach geht es noch weiter.']] ],
+  ['Regieren und Ausland', 'ausland', [
+    [null, [], 'Regiert ihr mit, bekommt ihr Amtskraft. Damit beschließt ihr Dinge, die im Land wirklich etwas ändern: Schulen sanieren, Strom billiger machen, mehr Polizei. Es wirkt nach und nach.'],
+    ['.ekarte', [{ k: 'ueberblick' }, { k: 'ausland' }], 'Das Kanzleramt macht auch Außenpolitik. Grün sind Freunde, Rot sind Gegner. Tippt ein Land an, um es zu besuchen oder einen Vertrag zu schließen.'],
+    ['.blatt .prognose', [{ k: 'ueberblick' }, { k: 'staatl', st: 'fr' }], 'Bei jedem Land steht, wie gut ihr euch versteht. Je besser, desto mehr Verträge sind möglich, und die helfen euch jede Woche.']] ],
   ['Der große Plan', 'plan2', [
     ['.blatt .liste', [{ k: 'plan' }], 'Mit einem großen Plan ändert ihr das ganze Land, vom Politikwechsel bis zum neuen Grundgesetz.'],
     ['.blatt .schr', [{ k: 'plan', wahl: 'volk' }], 'Hier steht Schritt für Schritt, wie ihr dahin kommt. Für alle Parteien ist es gleich schwer.'],
-    [null, [], 'Wer die Demokratie abschaffen will, braucht sehr viel Vorbereitung. Klappt es, regiert ihr mit Befehlen, und der Widerstand wächst. Klappt es nicht, ist eure Partei verboten.']] ],
+    [null, [], 'Wer die Demokratie abschaffen will, braucht sehr viel Vorbereitung. Klappt es, regiert ihr mit Befehlen, und der Widerstand wächst. Klappt es nicht, ist eure Partei verboten.'],
+    [null, [], 'Alle anderen können sich dann zusammentun. Am stärksten seid ihr, wenn alle denselben Weg wählen: Straße, Beamte, Streik oder Ausland. Am Ende hilft oft ein Runder Tisch.']] ],
   ['Riskante Wege', 'tricks', [
     ['.blatt .liste', [HA, Z('tricks')], 'Hetzen, schummeln, bestechen: Das alles geht. Es wirkt schnell, aber es kann auffliegen.'],
     [null, [], 'Je öfter ihr trickst, desto eher erwischt man euch. Dann verliert ihr Vertrauen, Leute und manchmal alles.']] ],
